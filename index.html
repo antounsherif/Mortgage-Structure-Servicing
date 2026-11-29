@@ -121,6 +121,7 @@ input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transpa
 .fine{font-size:13px;color:var(--muted);line-height:1.6;margin:12px 0 0}
 @media(min-width:900px){.mode{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:14px;color:var(--muted)}
 .mode .seg{flex:0 1 260px}
+.upd{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:7;min-height:48px;border:0;border-radius:14px;background:var(--gold);color:var(--on-gold);font:inherit;font-size:15px;font-weight:650;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;font-size:14px;transition:.2s;z-index:6;max-width:calc(100% - 24px)}
 .toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
 .toast button{font:inherit;font-weight:650;min-height:36px;padding:0 12px;border-radius:8px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
@@ -223,6 +224,7 @@ input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transpa
 <nav class="tabs" aria-label="Sections">
   <button data-act="tab" data-t="rent" id="tb-rent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg><span>Rent</span><small class="num" id="tR"></small></button><button data-act="tab" data-t="outgoings" id="tb-outgoings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Outgoings</span><small class="num" id="tO"></small></button><button data-act="tab" data-t="mortgage" id="tb-mortgage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/></svg><span>Mortgage</span><small class="num" id="tM"></small></button>
 </nav>
+<button class="upd" id="upd" hidden>A new version is ready — tap to update</button>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden>Undo</button></div>
 
 <script>
@@ -545,6 +547,21 @@ if (!TABS.includes(startTab)) { try { startTab = localStorage.getItem(KEY + '.ta
 showTab(startTab || 'rent');
 let savedMode = 'auto'; try { savedMode = localStorage.getItem(KEY + '.mode') || 'auto'; } catch (e) {}
 setMode(savedMode);
+
+/* update check: compare the copy this phone has cached with a fresh one from the server */
+let checking = false;
+async function checkForUpdate() {
+  if (checking || location.protocol !== 'https:') return; checking = true;
+  try {
+    const url = location.pathname;
+    const cached = await (await fetch(url, { cache:'force-cache' })).text();
+    const fresh = await (await fetch(url, { cache:'reload' })).text();
+    if (fresh && cached && fresh !== cached && fresh.includes('rentalServicing')) $('upd').hidden = false;
+  } catch (e) {} finally { checking = false; }
+}
+$('upd').addEventListener('click', () => location.reload());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
+setTimeout(checkForUpdate, 1500);
 }
 </script>
 </body>
