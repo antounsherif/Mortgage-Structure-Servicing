@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rental Servicing">
+<meta name="theme-color" content="#0F1419">
+<title>Rental Servicing Calculator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* VOICE: calm, exact money tool for one rental — a landlord's weekly ledger.
+   IDEA: a weekly cash-flow statement: rent in at the top, every outgoing below it, what's left at the bottom.
+   PICTURE: two bars, rent collected vs money out (mortgage + running costs), with the gap as the headline.
+   COLOUR and TYPE: the original deep slate with gold for the mortgage, coral for costs, teal for what's left; system sans, tabular figures.
+   LAYOUT: phone first — verdict, rent, costs, loan in one column with a sticky result bar; two columns above 900px. */
+:root{color-scheme:dark;--bg:#0F1419;--panel:#161D27;--panel2:#1D2530;--line:#2B3441;--gold:#C9A961;--teal:#4FB0A5;--coral:#D9714E;--ink:#E8E6E1;--muted:#8B95A1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 120px}
+.eyebrow{color:var(--muted);font-size:14px;margin:0 0 6px}
+h1{font-size:clamp(26px,5.2vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance;max-width:22ch}
+.intro{color:var(--muted);font-size:15px;max-width:62ch;margin:10px 0 0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+.btn.gold{background:var(--gold);color:#1a1508;border-color:var(--gold);font-weight:600}
+.btn.warn{border-color:var(--coral);color:var(--coral)}
+nav.jump{display:flex;gap:8px;overflow-x:auto;margin:16px -16px 0;padding:2px 16px 6px;scrollbar-width:none}
+nav.jump::-webkit-scrollbar{display:none}
+nav.jump button{flex:none;font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.grid{display:grid;gap:16px;margin-top:12px;grid-template-areas:"v" "r" "c" "l"}
+#verdict{grid-area:v}#rent{grid-area:r}#costs{grid-area:c}#loan{grid-area:l}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"r v" "c v" "l v";align-items:start}#verdict{position:sticky;top:16px}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;scroll-margin-top:12px}
+.panel h2{font-size:18px;margin:0;font-weight:650}
+.hint{color:var(--muted);font-size:13.5px;margin:4px 0 14px}
+.full{margin-top:16px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px;width:100%}
+select{appearance:none;-webkit-appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238B95A1' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;cursor:pointer}
+input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transparent}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.f{display:block;font-size:13px;color:var(--muted)}.f>span{display:block;margin-bottom:4px}
+.f b{color:var(--gold)}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.amt{position:relative;display:block}.amt i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-style:normal;pointer-events:none}
+.amt i.r{left:auto;right:12px}.amt input{padding-left:24px}.amt i.r+input{padding-left:12px;padding-right:28px}
+.line{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--muted);margin-top:12px}.line b{color:var(--ink)}
+/* verdict */
+.big{font-size:clamp(40px,11vw,60px);font-weight:750;letter-spacing:-.03em;line-height:1;margin-top:10px}
+.big small{font-size:16px;font-weight:500;color:var(--muted);letter-spacing:0}
+.pos{color:var(--teal)}.neg{color:var(--coral)}
+.yr{color:var(--muted);font-size:14px;margin-top:4px}
+.bars{margin:18px 0 6px;display:grid;gap:12px}
+.bl{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin-bottom:5px}.bl b{color:var(--ink)}
+.track{height:26px;border-radius:7px;background:var(--bg);border:1px solid var(--line);display:flex;overflow:hidden}
+.track>div{height:100%;transition:width .3s ease}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.key{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.key .l{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.key .v{font-size:20px;font-weight:700;margin-top:2px}
+.sw{width:9px;height:9px;border-radius:2px;flex:none}
+.h3{font-size:14px;font-weight:650;margin:18px 0 8px}
+.bd{display:grid;gap:2px}
+.bdr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.bdr .s{color:var(--muted);font-size:12.5px}
+.bdr .r{text-align:right}
+.bdr .meter{grid-column:1/-1;height:6px;border-radius:3px;background:var(--bg);overflow:hidden}
+.bdr .meter div{height:100%;border-radius:3px}
+/* costs */
+.cost{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.cost:first-child{border-top:0;padding-top:0}
+.name{background:transparent;border-color:transparent;font-weight:600;padding-left:4px}
+.name:hover,.name:focus{border-color:var(--line);background:var(--bg)}
+.del{width:44px;height:44px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:22px;cursor:pointer}
+.del:hover{border-color:var(--line);color:var(--coral)}
+.vals{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,.85fr);gap:8px;align-items:center}
+.wk{text-align:right}.wk b{font-size:16px}.wk small{color:var(--muted);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{font:inherit;font-size:13.5px;min-height:38px;padding:0 12px;border-radius:19px;border:1px dashed var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.chip:hover{color:var(--ink);border-color:var(--muted)}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.total b{font-size:20px}
+.empty{color:var(--muted);font-size:14px}
+/* loan */
+.alloc{display:flex;height:30px;border-radius:7px;overflow:hidden;border:1px solid var(--line);margin:4px 0 6px}
+.alloc>div{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:650;color:#0F1419;white-space:nowrap;overflow:hidden;transition:width .3s}
+.note{font-size:13px;margin:0 0 12px}
+.tr{border:1px solid var(--line);border-left:3px solid var(--c);border-radius:10px;padding:10px 12px 12px;margin-top:10px;background:var(--panel2)}
+.trtop{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;align-items:center}
+.trgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:44px}
+.seg button{flex:1;font:inherit;font-size:14px;border:0;background:var(--bg);color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--gold);color:#1a1508;font-weight:650}
+.yrs{margin-top:10px}.yrs input{min-height:32px}
+.trfoot{display:flex;justify-content:space-between;margin-top:8px;font-size:14px;color:var(--muted)}.trfoot b{color:var(--ink);font-size:16px}
+/* paydown + charts */
+.hz{display:flex;align-items:center;gap:14px}.hz .f{flex:1}.hz .v{font-size:22px;font-weight:700;color:var(--gold);min-width:70px;text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-bottom:8px}
+.legend span{display:flex;align-items:center;gap:6px}
+.fig{position:relative;height:280px}.fig>canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.cg{display:grid;gap:16px}@media(min-width:900px){.cg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.fine{font-size:13px;color:var(--muted);line-height:1.6;margin:12px 0 0}
+/* sticky bar + toast */
+.dock{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-radius:16px;background:rgba(22,29,39,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:5;cursor:pointer;font:inherit;color:var(--ink);text-align:left}
+.dock .l{font-size:12.5px;color:var(--muted)}.dock .v{font-size:22px;font-weight:750}
+@media(min-width:900px){.dock{display:none}}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;font-size:14px;transition:.2s;z-index:6;max-width:calc(100% - 24px)}
+.toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.toast button{font:inherit;font-weight:650;min-height:36px;padding:0 12px;border-radius:8px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
+@media(max-width:420px){.vals{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vals .wk{grid-column:1/-1;text-align:left;display:flex;justify-content:space-between}.wk::before{content:"Weekly";color:var(--muted);font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">153A Waimairi Road · rental servicing</p>
+    <h1 id="headline">Working it out…</h1>
+    <p class="intro">Can the rent carry the mortgage <em>and</em> every running cost? Enter each cost the way it's billed — weekly, monthly, quarterly or yearly — and it's turned into a weekly figure to compare with the rent.</p>
+    <div class="actions">
+      <button class="btn gold" data-act="copy">Copy summary</button>
+      <button class="btn" data-act="reset" id="resetBtn">Reset to sample</button>
+    </div>
+    <nav class="jump" aria-label="Sections">
+      <button data-act="jump" data-to="verdict">Result</button>
+      <button data-act="jump" data-to="rent">Rent</button>
+      <button data-act="jump" data-to="costs">Running costs</button>
+      <button data-act="jump" data-to="loan">Loan splits</button>
+      <button data-act="jump" data-to="paydown">Paydown</button>
+      <button data-act="jump" data-to="charts">Charts</button>
+    </nav>
+  </header>
+
+  <div class="grid">
+    <section class="panel" id="verdict" aria-live="polite">
+      <h2>Each week</h2>
+      <div class="big num" id="bigVal"></div>
+      <div class="yr num" id="bigYr"></div>
+      <div class="bars">
+        <div><div class="bl"><span>Rent collected</span><b class="num" id="inLbl"></b></div><div class="track"><div id="inBar" style="background:var(--teal)"></div></div></div>
+        <div><div class="bl"><span>Money out</span><b class="num" id="outLbl"></b></div><div class="track"><div id="outM" style="background:var(--gold)"></div><div id="outC" style="background:var(--coral)"></div></div></div>
+      </div>
+      <div class="keys">
+        <div class="key"><div class="l"><i class="sw" style="background:var(--gold)"></i>Mortgage</div><div class="v num" id="kM"></div></div>
+        <div class="key"><div class="l"><i class="sw" style="background:var(--coral)"></i>Running costs</div><div class="v num" id="kC"></div></div>
+        <div class="key"><div class="l">Rent covers</div><div class="v num" id="kCov"></div></div>
+        <div class="key"><div class="l">Break-even rent</div><div class="v num" id="kBE"></div></div>
+      </div>
+      <div class="h3">Where each rent dollar goes</div>
+      <div class="bd" id="breakdown"></div>
+    </section>
+
+    <section class="panel" id="rent">
+      <h2>Rent</h2>
+      <p class="hint">Occupancy allows for empty rooms between tenants. Management and repairs now go under running costs, so this is vacancy only.</p>
+      <div class="row3">
+        <label class="f"><span>Rooms let</span><input type="number" inputmode="numeric" min="0" max="20" data-k="rooms"></label>
+        <label class="f"><span>$ / room / wk</span><div class="amt"><i>$</i><input type="number" inputmode="decimal" min="0" step="10" data-k="rentPerRoom"></div></label>
+        <label class="f"><span>Occupancy %</span><input type="number" inputmode="decimal" min="0" max="100" step="1" data-k="occupancy"></label>
+      </div>
+      <div class="line"><span>Gross rent</span><b class="num" id="grossLbl"></b></div>
+      <div class="line"><span>Collected after vacancy</span><b class="num" id="collLbl"></b></div>
+    </section>
+
+    <section class="panel" id="costs">
+      <h2>Running costs</h2>
+      <p class="hint">Starting figures are samples — swap in your quotes and bills. Choose “% of rent” for fees charged on rent collected, like a property manager.</p>
+      <div id="costList"></div>
+      <div class="chips" id="chips"></div>
+      <div class="total"><span>Running costs, weekly</span><b class="num" id="costTotal"></b></div>
+    </section>
+
+    <section class="panel" id="loan">
+      <h2>Loan splits</h2>
+      <p class="hint">Rates are your bank's offer. Picking a fixed term fills in its rate; you can still type over it.</p>
+      <label class="f" style="margin-bottom:10px"><span>Total loan</span><div class="amt"><i>$</i><input type="number" inputmode="decimal" min="0" step="1000" data-k="loanTotal"></div></label>
+      <div class="alloc" id="alloc"></div>
+      <p class="note" id="allocNote"></p>
+      <div id="trList"></div>
+      <div class="chips"><button class="chip" data-act="addTr">+ Add split</button></div>
+      <div class="total"><span>Mortgage, weekly</span><b class="num" id="mTotal"></b></div>
+    </section>
+  </div>
+
+  <section class="panel full" id="paydown">
+    <h2>Capital paid off</h2>
+    <p class="hint">How much of each split your repayments clear over the time you choose.</p>
+    <div class="hz"><label class="f"><span>Time horizon</span><input type="range" min="1" max="15" step="1" data-k="horizon"></label><div class="v num" id="hzVal"></div></div>
+    <div class="bd" id="payList"></div>
+    <p class="fine">Interest-only splits clear nothing — the balance stays where it started until it converts to P&amp;I or is refinanced. Equity from the renovation itself isn't counted here.</p>
+  </section>
+
+  <section class="panel full" id="charts">
+    <h2>Over ten years</h2>
+    <p class="hint">Rates held at today's figures after each fixed term ends — the real cost changes at every refix.</p>
+    <div class="legend" id="legend"></div>
+    <div class="cg">
+      <div><div class="h3" style="margin-top:4px">Interest paid per year</div><div class="fig"><canvas id="intChart"></canvas></div></div>
+      <div><div class="h3" style="margin-top:4px">Balance owing</div><div class="fig"><canvas id="balChart"></canvas></div></div>
+    </div>
+    <p class="fine">Bank offer: Floating 5.44% · 6mo 4.75% · 1yr 4.89% · 18mo 5.19% · 2yr 5.29% · 3yr 5.39% · 4yr 5.39% · 5yr 5.49%. Illustrative only — confirm fees, break costs and interest-only limits with your bank. Your changes are saved in this browser on this device.</p>
+  </section>
+</div>
+
+<button class="dock" data-act="jump" data-to="verdict" aria-label="Show weekly result">
+  <div><div class="l">Left each week after everything</div><div class="v num" id="dockVal"></div></div>
+  <div style="text-align:right"><div class="l">Rent covers</div><div class="num" id="dockCov" style="font-weight:650"></div></div>
+</button>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden>Undo</button></div>
+
+<script>
+{
+const KEY = 'rentalServicing.v1';
+const RATES = { floating:5.44, '6mo':4.75, '1yr':4.89, '18mo':5.19, '2yr':5.29, '3yr':5.39, '4yr':5.39, '5yr':5.49 };
+const TERMS = { floating:'Floating', '6mo':'6mo fixed', '1yr':'1yr fixed', '18mo':'18mo fixed', '2yr':'2yr fixed', '3yr':'3yr fixed', '4yr':'4yr fixed', '5yr':'5yr fixed' };
+const FREQ = { weekly:{l:'Weekly',n:52}, fortnightly:{l:'Fortnightly',n:26}, monthly:{l:'Monthly',n:12}, quarterly:{l:'Quarterly',n:4}, yearly:{l:'Yearly',n:1}, pct:{l:'% of rent',n:0} };
+const PALETTE = ['#C9A961','#4FB0A5','#6E8FB5','#D9714E','#B48EAD','#8FBF7A','#E0B36A'];
+const PRESETS = [
+  ['Water rates','quarterly',0], ['Letting fee','yearly',0], ['Smoke alarm service','yearly',0], ['Pest control','yearly',0],
+  ['Gardening','monthly',0], ['Bank / loan fees','monthly',0], ['Body corporate','quarterly',0], ['Rubbish & recycling','monthly',0]
+];
+const SAMPLE = {
+  loanTotal:686000, rooms:7, rentPerRoom:200, occupancy:95, horizon:5, nextId:30,
+  tranches:[
+    { id:1, name:'Bridge — cheapest short fix', amount:120000, type:'IO', term:'6mo', rate:4.75, years:5 },
+    { id:2, name:'Core A — 2yr fixed', amount:280000, type:'PI', term:'2yr', rate:5.29, years:25 },
+    { id:3, name:'Core B — 4yr fixed (ladder)', amount:196000, type:'PI', term:'4yr', rate:5.39, years:25 },
+    { id:4, name:'Reno buffer — floating', amount:90000, type:'PI', term:'floating', rate:5.44, years:20 }
+  ],
+  costs:[
+    { id:11, name:'Council rates', amount:1125, freq:'quarterly' },
+    { id:12, name:'Landlord insurance', amount:2800, freq:'yearly' },
+    { id:13, name:'Property manager (real estate)', amount:8.05, freq:'pct' },
+    { id:14, name:'Emergency repairs fund', amount:150, freq:'monthly' },
+    { id:15, name:'Power (included in room rent)', amount:350, freq:'monthly' },
+    { id:16, name:'Internet', amount:95, freq:'monthly' },
+    { id:17, name:'Lawns & cleaning', amount:120, freq:'monthly' },
+    { id:18, name:'Accountant', amount:900, freq:'yearly' },
+    { id:19, name:'Healthy Homes & compliance', amount:400, freq:'yearly' }
+  ]
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
+const fmt = n => Math.round(num(n)).toLocaleString('en-NZ');
+const money = n => '$' + fmt(Math.abs(n));
+const signed = n => (n < 0 ? '−' : '+') + money(n);
+const colorOf = i => PALETTE[i % PALETTE.length];
+
+function load() {
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.costs) && Array.isArray(v.tranches)) return Object.assign(clone(SAMPLE), v); } catch (e) {}
+  return null;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+let S = load() || clone(SAMPLE);
+
+/* ---------- maths ---------- */
+function monthlyPI(p, rate, years) {
+  const r = rate/100/12, n = Math.max(1, years*12);
+  return r === 0 ? p/n : p*r/(1 - Math.pow(1+r, -n));
+}
+function trMonthly(t) { const p = num(t.amount); return t.type === 'IO' ? p*num(t.rate)/100/12 : monthlyPI(p, num(t.rate), num(t.years)); }
+function costWeekly(c, collected) { return c.freq === 'pct' ? num(c.amount)/100*collected : num(c.amount)*(FREQ[c.freq] ? FREQ[c.freq].n : 0)/52; }
+function simulate(t, months) { // monthly balance and interest
+  let bal = num(t.amount); const r = num(t.rate)/100/12, pay = trMonthly(t), term = num(t.years)*12;
+  const balances = [bal], interest = [];
+  for (let m = 0; m < months; m++) {
+    const i = bal*r; interest.push(i);
+    if (t.type !== 'IO' && m < term && bal > 0) bal = Math.max(0, bal - Math.max(0, pay - i));
+    balances.push(bal);
+  }
+  return { balances, interest };
+}
+function calc() {
+  const gross = num(S.rooms)*num(S.rentPerRoom);
+  const collected = gross*Math.min(100, Math.max(0, num(S.occupancy)))/100;
+  const mortgage = S.tranches.reduce((s,t) => s + trMonthly(t)*12/52, 0);
+  const costRows = S.costs.map(c => ({ c, wk: costWeekly(c, collected) }));
+  const costs = costRows.reduce((s,r) => s + r.wk, 0);
+  const pctShare = S.costs.filter(c => c.freq === 'pct').reduce((s,c) => s + num(c.amount)/100, 0);
+  const fixed = costs - pctShare*collected;
+  const out = mortgage + costs, surplus = collected - out;
+  const perRoomCollect = num(S.rooms)*num(S.occupancy)/100;
+  const breakEven = perRoomCollect > 0 && pctShare < 1 ? (mortgage + fixed)/((1 - pctShare)*perRoomCollect) : NaN;
+  return { gross, collected, mortgage, costRows, costs, out, surplus, coverage: out > 0 ? collected/out*100 : 0, breakEven };
+}
+
+/* ---------- list rendering (only on structural change) ---------- */
+function renderCosts() {
+  const opts = f => Object.keys(FREQ).map(k => `<option value="${k}"${k===f?' selected':''}>${FREQ[k].l}</option>`).join('');
+  $('costList').innerHTML = S.costs.length ? S.costs.map((c,i) => `
+    <div class="cost">
+      <input class="name" aria-label="Cost name" data-l="costs" data-i="${i}" data-f="name" value="${esc(c.name)}">
+      <button class="del" data-act="delCost" data-i="${i}" aria-label="Remove ${esc(c.name)}">×</button>
+      <div class="vals">
+        <div class="amt"><i class="${c.freq==='pct'?'r':''}" data-unit="${i}">${c.freq==='pct'?'%':'$'}</i><input type="number" inputmode="decimal" min="0" step="any" aria-label="Amount" data-l="costs" data-i="${i}" data-f="amount" value="${num(c.amount)}"></div>
+        <select aria-label="How often" data-l="costs" data-i="${i}" data-f="freq">${opts(c.freq)}</select>
+        <div class="wk num"><span><b data-cwk="${i}"></b><small> /wk</small></span></div>
+      </div>
+    </div>`).join('') : '<p class="empty">No running costs yet — add one below.</p>';
+  const have = new Set(S.costs.map(c => c.name.toLowerCase()));
+  $('chips').innerHTML = '<button class="chip" data-act="addCost">+ Add cost</button>' +
+    PRESETS.filter(p => !have.has(p[0].toLowerCase())).map((p,i) => `<button class="chip" data-act="preset" data-p="${PRESETS.indexOf(p)}">+ ${esc(p[0])}</button>`).join('');
+}
+function renderTranches() {
+  $('trList').innerHTML = S.tranches.map((t,i) => `
+    <div class="tr" style="--c:${colorOf(i)}">
+      <div class="trtop">
+        <input class="name" aria-label="Split name" data-l="tranches" data-i="${i}" data-f="name" value="${esc(t.name)}">
+        <button class="del" data-act="delTr" data-i="${i}" aria-label="Remove ${esc(t.name)}">×</button>
+      </div>
+      <div class="trgrid">
+        <label class="f"><span>Amount</span><div class="amt"><i>$</i><input type="number" inputmode="decimal" min="0" step="5000" data-l="tranches" data-i="${i}" data-f="amount" value="${num(t.amount)}"></div></label>
+        <label class="f"><span>Rate % p.a.</span><input type="number" inputmode="decimal" min="0" step="0.01" data-l="tranches" data-i="${i}" data-f="rate" value="${num(t.rate)}"></label>
+        <label class="f"><span>Fixed term</span><select data-l="tranches" data-i="${i}" data-f="term">${Object.keys(TERMS).map(k => `<option value="${k}"${k===t.term?' selected':''}>${TERMS[k]}</option>`).join('')}</select></label>
+        <div class="f"><span>Repayment</span><div class="seg">
+          <button data-act="type" data-i="${i}" data-v="PI" class="${t.type==='PI'?'on':''}">P&amp;I</button>
+          <button data-act="type" data-i="${i}" data-v="IO" class="${t.type==='IO'?'on':''}">Int. only</button>
+        </div></div>
+      </div>
+      ${t.type==='PI' ? `<label class="f yrs"><span>Loan term <b data-yrs="${i}">${num(t.years)}</b> yrs</span><input type="range" min="5" max="30" step="1" data-l="tranches" data-i="${i}" data-f="years" value="${num(t.years)}"></label>` : ''}
+      <div class="trfoot"><span>${t.type==='IO'?'Interest only':'Principal & interest'}</span><b class="num" data-twk="${i}"></b></div>
+    </div>`).join('');
+}
+function fillTopInputs() { document.querySelectorAll('[data-k]').forEach(el => { el.value = S[el.dataset.k]; }); }
+
+/* ---------- outputs (every change) ---------- */
+let intChart, balChart;
+function update() {
+  const c = calc();
+  const ok = c.surplus >= 0;
+  $('headline').textContent = ok
+    ? `Rent covers the mortgage and every running cost, with ${money(c.surplus)} a week to spare`
+    : `Rent falls ${money(c.surplus)} a week short of covering the mortgage and running costs`;
+  $('bigVal').innerHTML = `<span class="${ok?'pos':'neg'}">${signed(c.surplus)}</span><small> /wk</small>`;
+  $('bigYr').textContent = `${signed(c.surplus*52)} a year · ${money(c.collected)} in, ${money(c.out)} out`;
+  const scale = Math.max(c.collected, c.out, 1);
+  $('inBar').style.width = (c.collected/scale*100) + '%';
+  $('outM').style.width = (c.mortgage/scale*100) + '%';
+  $('outC').style.width = (c.costs/scale*100) + '%';
+  $('inLbl').textContent = money(c.collected) + ' /wk';
+  $('outLbl').textContent = money(c.out) + ' /wk';
+  $('kM').textContent = money(c.mortgage) + ' /wk';
+  $('kC').textContent = money(c.costs) + ' /wk';
+  $('kCov').innerHTML = `<span class="${ok?'pos':'neg'}">${Math.round(c.coverage)}%</span>`;
+  $('kBE').textContent = isFinite(c.breakEven) ? money(c.breakEven) + ' /room' : '—';
+
+  const rows = [{ name:'Mortgage repayments', sub:`${S.tranches.length} split${S.tranches.length===1?'':'s'}`, wk:c.mortgage, col:'var(--gold)' }]
+    .concat(c.costRows.map(r => ({ name:r.c.name, sub: r.c.freq==='pct' ? `${num(r.c.amount)}% of rent collected` : `${money(r.c.amount)} ${FREQ[r.c.freq].l.toLowerCase()}`, wk:r.wk, col:'var(--coral)' })))
+    .filter(r => r.wk > 0).sort((a,b) => b.wk - a.wk);
+  const base = c.collected || 1;
+  $('breakdown').innerHTML = rows.map(r => `
+    <div class="bdr"><div>${esc(r.name)}<div class="s">${esc(r.sub)}</div></div>
+      <div class="r"><b class="num">${money(r.wk)}</b><div class="s num">${c.collected>0 ? Math.round(r.wk/base*100)+'¢ of each $1' : ''}</div></div>
+      <div class="meter"><div style="width:${Math.min(100, r.wk/base*100)}%;background:${r.col}"></div></div></div>`).join('') + `
+    <div class="bdr"><div><b>${ok?'Left over':'Shortfall'}</b><div class="s">${ok?'buffer for surprises and vacancies beyond your allowance':'topped up from your own pocket'}</div></div>
+      <div class="r"><b class="num ${ok?'pos':'neg'}">${signed(c.surplus)}</b><div class="s num">${c.collected>0 ? Math.round(c.surplus/base*100)+'¢ of each $1' : ''}</div></div></div>`;
+
+  $('grossLbl').textContent = `${money(c.gross)} /wk · ${money(c.gross*52)} /yr`;
+  $('collLbl').textContent = `${money(c.collected)} /wk · ${money(c.collected*52)} /yr`;
+  c.costRows.forEach((r,i) => { const el = document.querySelector(`[data-cwk="${i}"]`); if (el) el.textContent = money(r.wk); });
+  $('costTotal').textContent = money(c.costs) + ' /wk';
+
+  const allocated = S.tranches.reduce((s,t) => s + num(t.amount), 0), diff = num(S.loanTotal) - allocated;
+  const cap = Math.max(num(S.loanTotal), allocated, 1);
+  $('alloc').innerHTML = S.tranches.map((t,i) => { const w = num(t.amount)/cap*100; return `<div style="width:${w}%;background:${colorOf(i)}">${w>11?'$'+fmt(num(t.amount)/1000)+'k':''}</div>`; }).join('') +
+    (diff > 0 ? `<div style="width:${diff/cap*100}%;background:var(--line);color:var(--muted)">${diff/cap>.14?'unallocated':''}</div>` : '');
+  const note = $('allocNote');
+  note.style.color = Math.abs(diff) < 1 ? 'var(--teal)' : 'var(--coral)';
+  note.textContent = Math.abs(diff) < 1 ? `Fully allocated across ${S.tranches.length} splits.` : diff > 0 ? `${money(diff)} not yet allocated.` : `${money(diff)} over the loan total — reduce a split.`;
+  S.tranches.forEach((t,i) => { const el = document.querySelector(`[data-twk="${i}"]`); if (el) el.textContent = money(trMonthly(t)*12/52) + ' /wk'; });
+  $('mTotal').textContent = money(c.mortgage) + ' /wk';
+
+  const hz = num(S.horizon) || 1, months = Math.round(hz*12);
+  $('hzVal').textContent = hz + (hz === 1 ? ' yr' : ' yrs');
+  let tp = 0, ti = 0, to = 0;
+  $('payList').innerHTML = S.tranches.map((t,i) => {
+    const sim = simulate(t, months), orig = num(t.amount), bal = sim.balances[months], paid = orig - bal;
+    const intr = sim.interest.reduce((s,x) => s + x, 0); tp += paid; ti += intr; to += orig;
+    const pct = orig > 0 ? paid/orig*100 : 0;
+    return `<div class="bdr"><div>${esc(t.name)}<div class="s">${t.type==='IO' ? 'Interest only — no paydown' : money(bal)+' still owing'}</div></div>
+      <div class="r"><b class="num">${money(paid)}</b><div class="s num">${pct.toFixed(1)}% cleared</div></div>
+      <div class="meter"><div style="width:${Math.min(100,pct)}%;background:${colorOf(i)}"></div></div></div>`;
+  }).join('') + `<div class="bdr"><div><b>All splits</b><div class="s">${money(ti)} interest paid over the same ${hz} yr${hz===1?'':'s'}</div></div>
+    <div class="r"><b class="num" style="color:var(--gold)">${money(tp)}</b><div class="s num">${to>0?(tp/to*100).toFixed(1):'0.0'}% of ${money(to)}</div></div></div>`;
+
+  $('dockVal').innerHTML = `<span class="${ok?'pos':'neg'}">${signed(c.surplus)}</span>`;
+  $('dockCov').textContent = Math.round(c.coverage) + '%';
+  drawCharts();
+}
+
+function drawCharts() {
+  $('legend').innerHTML = S.tranches.map((t,i) => `<span><i class="sw" style="background:${colorOf(i)}"></i>${esc(t.name)}</span>`).join('');
+  if (!window.Chart) return;
+  const narrow = window.innerWidth < 520;
+  const sims = S.tranches.map(t => simulate(t, 120));
+  const yrs = Array.from({length:10}, (_,i) => 'Yr ' + (i+1));
+  const intData = sims.map((s,i) => ({ label:S.tranches[i].name, backgroundColor:colorOf(i), borderRadius:3,
+    data: yrs.map((_,y) => s.interest.slice(y*12, y*12+12).reduce((a,b) => a+b, 0)) }));
+  const qLabels = Array.from({length:41}, (_,q) => q % 4 === 0 ? String(q/4) : '');
+  const balData = sims.map((s,i) => ({ label:S.tranches[i].name, borderColor:colorOf(i), pointRadius:0, borderWidth:2.5, tension:.15,
+    data: qLabels.map((_,q) => s.balances[q*3]) }));
+  const tip = { backgroundColor:'#1D2530', borderColor:'#2B3441', borderWidth:1, titleColor:'#E8E6E1', bodyColor:'#E8E6E1',
+    callbacks:{ label: x => x.dataset.label + ': $' + fmt(x.parsed.y) } };
+  const axis = (extra) => Object.assign({ grid:{ color:'#2B3441' }, ticks:{ color:'#8B95A1', font:{ size:11 } } }, extra);
+  const yAxis = (stacked) => axis({ stacked, ticks:{ color:'#8B95A1', font:{size:11}, maxTicksLimit: narrow ? 5 : 8, callback: v => '$' + Math.round(v/1000) + 'k' } });
+  if (!intChart) {
+    intChart = new Chart($('intChart'), { type:'bar', data:{ labels:yrs, datasets:intData },
+      options:{ responsive:true, maintainAspectRatio:false, animation:false, interaction:{ mode:'index', intersect:false },
+        plugins:{ legend:{ display:false }, tooltip: Object.assign({}, tip, { callbacks: Object.assign({}, tip.callbacks, { footer: it => 'Total: $' + fmt(it.reduce((s,x) => s + x.parsed.y, 0)) }) }) },
+        scales:{ x: axis({ stacked:true, ticks:{ color:'#8B95A1', font:{size:11}, callback:(v,i) => narrow ? String(i+1) : yrs[i] } }), y: yAxis(true) } } });
+    balChart = new Chart($('balChart'), { type:'line', data:{ labels:qLabels, datasets:balData },
+      options:{ responsive:true, maintainAspectRatio:false, animation:false, interaction:{ mode:'index', intersect:false },
+        plugins:{ legend:{ display:false }, tooltip: Object.assign({}, tip, { callbacks: Object.assign({}, tip.callbacks, { title: it => 'Year ' + (it[0].dataIndex/4).toFixed(2).replace(/\.?0+$/,'') }) }) },
+        scales:{ x: axis({ ticks:{ color:'#8B95A1', font:{size:11}, autoSkip:false, maxRotation:0 }, title:{ display:true, text:'Years', color:'#8B95A1' } }), y: yAxis(false) } } });
+  } else {
+    intChart.data.datasets = intData; intChart.update('none');
+    balChart.data.datasets = balData; balChart.update('none');
+  }
+}
+
+/* ---------- events ---------- */
+function apply(el) {
+  const d = el.dataset; if (!d || (!d.k && !d.l)) return;
+  let v = (el.type === 'number' || el.type === 'range') ? num(parseFloat(el.value)) : el.value;
+  if (d.k) S[d.k] = v;
+  else {
+    const it = S[d.l][+d.i]; if (!it) return;
+    it[d.f] = v;
+    if (d.l === 'tranches' && d.f === 'term') { it.rate = RATES[v]; const r = document.querySelector(`[data-l="tranches"][data-i="${d.i}"][data-f="rate"]`); if (r) r.value = it.rate; }
+    if (d.l === 'tranches' && d.f === 'years') { const y = document.querySelector(`[data-yrs="${d.i}"]`); if (y) y.textContent = v; }
+    if (d.l === 'costs' && d.f === 'freq') { const u = document.querySelector(`[data-unit="${d.i}"]`); if (u) { u.textContent = v === 'pct' ? '%' : '$'; u.className = v === 'pct' ? 'r' : ''; } }
+    if (d.l === 'costs' && d.f === 'name') { /* chips refresh on blur */ }
+  }
+  save(); update();
+}
+document.addEventListener('input', e => apply(e.target));
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.f === 'name' && e.target.dataset.l === 'costs') renderCosts(); });
+
+let toastTimer, undoFn = null;
+function toast(msg, undo) {
+  $('toastMsg').textContent = msg; undoFn = undo || null; $('toastBtn').hidden = !undo;
+  $('toast').classList.add('show'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').classList.remove('show'); undoFn = null; }, undo ? 6000 : 2500);
+}
+$('toastBtn').addEventListener('click', () => { if (undoFn) undoFn(); $('toast').classList.remove('show'); undoFn = null; });
+
+function summaryText() {
+  const c = calc();
+  return [
+    '153A Waimairi Road — weekly rental servicing',
+    `Rent collected: ${money(c.collected)}/wk (${num(S.rooms)} rooms × ${money(S.rentPerRoom)}, ${num(S.occupancy)}% occupancy)`,
+    `Mortgage: ${money(c.mortgage)}/wk across ${S.tranches.length} splits`,
+    ...S.tranches.map(t => `  • ${t.name}: ${money(trMonthly(t)*12/52)}/wk (${money(t.amount)}, ${t.type==='IO'?'interest only':'P&I '+t.years+'yr'}, ${TERMS[t.term]} @ ${t.rate}%)`),
+    `Running costs: ${money(c.costs)}/wk`,
+    ...c.costRows.map(r => `  • ${r.c.name}: ${money(r.wk)}/wk (${r.c.freq==='pct' ? num(r.c.amount)+'% of rent' : money(r.c.amount)+' '+FREQ[r.c.freq].l.toLowerCase()})`),
+    `${c.surplus>=0?'Left over':'Shortfall'}: ${signed(c.surplus)}/wk (${signed(c.surplus*52)}/yr) — rent covers ${Math.round(c.coverage)}%`,
+    isFinite(c.breakEven) ? `Break-even rent: ${money(c.breakEven)} per room per week` : ''
+  ].filter(Boolean).join('\n');
+}
+
+let resetArmed = false, resetTimer;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, i = +b.dataset.i;
+  if (a === 'jump') { const t = $(b.dataset.to); if (t) t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start' }); return; }
+  if (a === 'delCost') { const [gone] = S.costs.splice(i, 1); renderCosts(); save(); update();
+    toast(`Removed ${gone.name}`, () => { S.costs.splice(i, 0, gone); renderCosts(); save(); update(); }); return; }
+  if (a === 'addCost' || a === 'preset') {
+    const p = a === 'preset' ? PRESETS[+b.dataset.p] : ['New cost','monthly',0];
+    S.costs.push({ id: S.nextId++, name:p[0], amount:p[2], freq:p[1] }); renderCosts(); save(); update();
+    const ins = document.querySelectorAll(`[data-l="costs"][data-f="${a==='preset'?'amount':'name'}"]`); const last = ins[ins.length-1];
+    if (last) { last.focus(); if (last.select) last.select(); } return; }
+  if (a === 'type') { S.tranches[i].type = b.dataset.v; renderTranches(); save(); update(); return; }
+  if (a === 'delTr') { const [gone] = S.tranches.splice(i, 1); renderTranches(); save(); update();
+    toast(`Removed ${gone.name}`, () => { S.tranches.splice(i, 0, gone); renderTranches(); save(); update(); }); return; }
+  if (a === 'addTr') { const left = Math.max(0, num(S.loanTotal) - S.tranches.reduce((s,t) => s + num(t.amount), 0));
+    S.tranches.push({ id:S.nextId++, name:'New split', amount:left, type:'PI', term:'1yr', rate:RATES['1yr'], years:25 }); renderTranches(); save(); update(); return; }
+  if (a === 'copy') { const txt = summaryText();
+    try { navigator.clipboard.writeText(txt).then(() => toast('Summary copied'), () => toast("Couldn't copy on this device")); } catch (err) { toast("Couldn't copy on this device"); } return; }
+  if (a === 'reset') {
+    if (!resetArmed) { resetArmed = true; b.textContent = 'Tap again to reset'; b.classList.add('warn');
+      resetTimer = setTimeout(() => { resetArmed = false; b.textContent = 'Reset to sample'; b.classList.remove('warn'); }, 3000); return; }
+    clearTimeout(resetTimer); resetArmed = false; b.textContent = 'Reset to sample'; b.classList.remove('warn');
+    S = clone(SAMPLE); save(); fillTopInputs(); renderCosts(); renderTranches(); update(); toast('Back to the sample figures'); }
+});
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (intChart) { intChart.destroy(); balChart.destroy(); intChart = balChart = null; } drawCharts(); }, 200); });
+
+fillTopInputs(); renderCosts(); renderTranches(); update();
+}
+</script>
+</body>
+</html>
