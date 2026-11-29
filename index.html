@@ -16,25 +16,41 @@
    IDEA: a weekly cash-flow statement: rent in at the top, every outgoing below it, what's left at the bottom.
    PICTURE: two bars, rent collected vs money out (mortgage + running costs), with the gap as the headline.
    COLOUR and TYPE: the original deep slate with gold for the mortgage, coral for costs, teal for what's left; system sans, tabular figures.
-   LAYOUT: phone first — verdict, rent, costs, loan in one column with a sticky result bar; two columns above 900px. */
+   LAYOUT: phone first — result pinned at the top (tap for the full breakdown), three tabs along the bottom: Rent, Outgoings, Mortgage. */
 :root{color-scheme:dark;--bg:#0F1419;--panel:#161D27;--panel2:#1D2530;--line:#2B3441;--gold:#C9A961;--teal:#4FB0A5;--coral:#D9714E;--ink:#E8E6E1;--muted:#8B95A1}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
-.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 120px}
-.eyebrow{color:var(--muted);font-size:14px;margin:0 0 6px}
-h1{font-size:clamp(26px,5.2vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance;max-width:22ch}
-.intro{color:var(--muted);font-size:15px;max-width:62ch;margin:10px 0 0}
-.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.eyebrow{display:block;color:var(--muted);font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .btn{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
 .btn.gold{background:var(--gold);color:#1a1508;border-color:var(--gold);font-weight:600}
 .btn.warn{border-color:var(--coral);color:var(--coral)}
-nav.jump{display:flex;gap:8px;overflow-x:auto;margin:16px -16px 0;padding:2px 16px 6px;scrollbar-width:none}
-nav.jump::-webkit-scrollbar{display:none}
-nav.jump button{flex:none;font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
-.grid{display:grid;gap:16px;margin-top:12px;grid-template-areas:"v" "r" "c" "l"}
-#verdict{grid-area:v}#rent{grid-area:r}#costs{grid-area:c}#loan{grid-area:l}
-@media(min-width:900px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"r v" "c v" "l v";align-items:start}#verdict{position:sticky;top:16px}}
+/* pinned summary */
+.sum{position:sticky;top:0;z-index:5;background:rgba(15,20,25,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.sumin{max-width:760px;margin:0 auto;padding:12px 16px 12px;max-height:100vh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain}
+.sum.open .sumin{max-height:calc(100dvh - 76px)}
+.sumtop{display:flex;width:100%;align-items:flex-end;justify-content:space-between;gap:12px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.sum .big{display:block;font-size:clamp(36px,10vw,48px);font-weight:750;letter-spacing:-.03em;line-height:1.05;margin-top:2px}
+.sum .big small{font-size:15px;font-weight:500;color:var(--muted);letter-spacing:0}
+.covwrap{display:flex;align-items:center;gap:6px;padding-bottom:6px}
+.pill{font-size:14px;font-weight:650;padding:5px 10px;border-radius:14px;border:1px solid currentColor}
+.chev{width:22px;height:22px;fill:none;stroke:var(--muted);stroke-width:2;transition:transform .2s}
+.sum.open .chev{transform:rotate(180deg)}
+.sumline{font-size:14px;color:var(--muted);margin:2px 0 10px;text-wrap:balance}
+.mini{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted)}
+.mini b{color:var(--ink);font-size:14px;text-align:right}
+.track.sm{height:12px;border-radius:6px}
+#sumMore{padding-top:6px}
+/* tabs */
+.wrap{max-width:760px;margin:0 auto;padding:16px 16px calc(100px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:rgba(22,29,39,.96);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px max(8px,calc((100% - 760px)/2)) calc(6px + env(safe-area-inset-bottom))}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:58px;padding:4px 2px;border:0;border-radius:12px;background:none;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs small{font-size:11.5px;opacity:.85}
+.tabs button[aria-current=page]{color:var(--gold);background:rgba(201,169,97,.1)}
+.tabs button[aria-current=page] span{font-weight:650}
+.tab{animation:fade .18s ease}@keyframes fade{from{opacity:0;transform:translateY(4px)}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;scroll-margin-top:12px}
 .panel h2{font-size:18px;margin:0;font-weight:650}
 .hint{color:var(--muted);font-size:13.5px;margin:4px 0 14px}
@@ -50,15 +66,11 @@ input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transpa
 .amt i.r{left:auto;right:12px}.amt input{padding-left:24px}.amt i.r+input{padding-left:12px;padding-right:28px}
 .line{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--muted);margin-top:12px}.line b{color:var(--ink)}
 /* verdict */
-.big{font-size:clamp(40px,11vw,60px);font-weight:750;letter-spacing:-.03em;line-height:1;margin-top:10px}
-.big small{font-size:16px;font-weight:500;color:var(--muted);letter-spacing:0}
 .pos{color:var(--teal)}.neg{color:var(--coral)}
 .yr{color:var(--muted);font-size:14px;margin-top:4px}
-.bars{margin:18px 0 6px;display:grid;gap:12px}
-.bl{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin-bottom:5px}.bl b{color:var(--ink)}
 .track{height:26px;border-radius:7px;background:var(--bg);border:1px solid var(--line);display:flex;overflow:hidden}
 .track>div{height:100%;transition:width .3s ease}
-.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 4px}
 .key{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .key .l{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .key .v{font-size:20px;font-weight:700;margin-top:2px}
@@ -101,14 +113,9 @@ input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transpa
 .hz{display:flex;align-items:center;gap:14px}.hz .f{flex:1}.hz .v{font-size:22px;font-weight:700;color:var(--gold);min-width:70px;text-align:right}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-bottom:8px}
 .legend span{display:flex;align-items:center;gap:6px}
-.fig{position:relative;height:280px}.fig>canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
-.cg{display:grid;gap:16px}@media(min-width:900px){.cg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.fig{position:relative;height:260px}.fig>canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
 .fine{font-size:13px;color:var(--muted);line-height:1.6;margin:12px 0 0}
-/* sticky bar + toast */
-.dock{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-radius:16px;background:rgba(22,29,39,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:5;cursor:pointer;font:inherit;color:var(--ink);text-align:left}
-.dock .l{font-size:12.5px;color:var(--muted)}.dock .v{font-size:22px;font-weight:750}
-@media(min-width:900px){.dock{display:none}}
-.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;font-size:14px;transition:.2s;z-index:6;max-width:calc(100% - 24px)}
+@media(min-width:900px){.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;font-size:14px;transition:.2s;z-index:6;max-width:calc(100% - 24px)}
 .toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
 .toast button{font:inherit;font-weight:650;min-height:36px;padding:0 12px;border-radius:8px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
 @media(max-width:420px){.vals{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vals .wk{grid-column:1/-1;text-align:left;display:flex;justify-content:space-between}.wk::before{content:"Weekly";color:var(--muted);font-size:13px}}
@@ -116,47 +123,44 @@ input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transpa
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <p class="eyebrow">153A Waimairi Road · rental servicing</p>
-    <h1 id="headline">Working it out…</h1>
-    <p class="intro">Can the rent carry the mortgage <em>and</em> every running cost? Enter each cost the way it's billed — weekly, monthly, quarterly or yearly — and it's turned into a weekly figure to compare with the rent.</p>
-    <div class="actions">
-      <button class="btn gold" data-act="copy">Copy summary</button>
-      <button class="btn" data-act="reset" id="resetBtn">Reset to sample</button>
+<header class="sum" id="sum" aria-live="polite">
+  <div class="sumin">
+    <button class="sumtop" data-act="toggleSum" aria-expanded="false" aria-controls="sumMore">
+      <span class="st">
+        <span class="eyebrow">Left each week after everything</span>
+        <span class="big num" id="bigVal"></span>
+      </span>
+      <span class="covwrap"><span class="pill num" id="kCov"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+    </button>
+    <p class="sumline" id="headline"></p>
+    <div class="mini">
+      <span>In</span><div class="track sm"><div id="inBar" style="background:var(--teal)"></div></div><b class="num" id="inLbl"></b>
+      <span>Out</span><div class="track sm"><div id="outM" style="background:var(--gold)"></div><div id="outC" style="background:var(--coral)"></div></div><b class="num" id="outLbl"></b>
     </div>
-    <nav class="jump" aria-label="Sections">
-      <button data-act="jump" data-to="verdict">Result</button>
-      <button data-act="jump" data-to="rent">Rent</button>
-      <button data-act="jump" data-to="costs">Running costs</button>
-      <button data-act="jump" data-to="loan">Loan splits</button>
-      <button data-act="jump" data-to="paydown">Paydown</button>
-      <button data-act="jump" data-to="charts">Charts</button>
-    </nav>
-  </header>
-
-  <div class="grid">
-    <section class="panel" id="verdict" aria-live="polite">
-      <h2>Each week</h2>
-      <div class="big num" id="bigVal"></div>
+    <div id="sumMore" hidden>
       <div class="yr num" id="bigYr"></div>
-      <div class="bars">
-        <div><div class="bl"><span>Rent collected</span><b class="num" id="inLbl"></b></div><div class="track"><div id="inBar" style="background:var(--teal)"></div></div></div>
-        <div><div class="bl"><span>Money out</span><b class="num" id="outLbl"></b></div><div class="track"><div id="outM" style="background:var(--gold)"></div><div id="outC" style="background:var(--coral)"></div></div></div>
-      </div>
       <div class="keys">
         <div class="key"><div class="l"><i class="sw" style="background:var(--gold)"></i>Mortgage</div><div class="v num" id="kM"></div></div>
         <div class="key"><div class="l"><i class="sw" style="background:var(--coral)"></i>Running costs</div><div class="v num" id="kC"></div></div>
-        <div class="key"><div class="l">Rent covers</div><div class="v num" id="kCov"></div></div>
+        <div class="key"><div class="l"><i class="sw" style="background:var(--teal)"></i>Rent collected</div><div class="v num" id="kR"></div></div>
         <div class="key"><div class="l">Break-even rent</div><div class="v num" id="kBE"></div></div>
       </div>
       <div class="h3">Where each rent dollar goes</div>
       <div class="bd" id="breakdown"></div>
-    </section>
+      <div class="actions">
+        <button class="btn gold" data-act="copy">Copy summary</button>
+        <button class="btn" data-act="reset" id="resetBtn">Reset to sample</button>
+        <button class="btn" data-act="toggleSum">Close</button>
+      </div>
+    </div>
+  </div>
+</header>
 
-    <section class="panel" id="rent">
+<main class="wrap">
+  <section class="tab" id="tab-rent" aria-labelledby="tb-rent">
+    <div class="panel">
       <h2>Rent</h2>
-      <p class="hint">Occupancy allows for empty rooms between tenants. Management and repairs now go under running costs, so this is vacancy only.</p>
+      <p class="hint">Occupancy allows for empty rooms between tenants. Management and repairs are under Outgoings, so this is vacancy only.</p>
       <div class="row3">
         <label class="f"><span>Rooms let</span><input type="number" inputmode="numeric" min="0" max="20" data-k="rooms"></label>
         <label class="f"><span>$ / room / wk</span><div class="amt"><i>$</i><input type="number" inputmode="decimal" min="0" step="10" data-k="rentPerRoom"></div></label>
@@ -164,17 +168,22 @@ input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transpa
       </div>
       <div class="line"><span>Gross rent</span><b class="num" id="grossLbl"></b></div>
       <div class="line"><span>Collected after vacancy</span><b class="num" id="collLbl"></b></div>
-    </section>
+      <div class="line"><span>Break-even rent per room</span><b class="num" id="beLbl"></b></div>
+    </div>
+  </section>
 
-    <section class="panel" id="costs">
-      <h2>Running costs</h2>
-      <p class="hint">Starting figures are samples — swap in your quotes and bills. Choose “% of rent” for fees charged on rent collected, like a property manager.</p>
+  <section class="tab" id="tab-outgoings" aria-labelledby="tb-outgoings" hidden>
+    <div class="panel">
+      <h2>Outgoings</h2>
+      <p class="hint">Enter each cost the way it's billed and it's turned into a weekly figure. Starting figures are samples — swap in your quotes and bills. Choose “% of rent” for fees charged on rent collected, like a property manager.</p>
       <div id="costList"></div>
       <div class="chips" id="chips"></div>
       <div class="total"><span>Running costs, weekly</span><b class="num" id="costTotal"></b></div>
-    </section>
+    </div>
+  </section>
 
-    <section class="panel" id="loan">
+  <section class="tab" id="tab-mortgage" aria-labelledby="tb-mortgage" hidden>
+    <div class="panel">
       <h2>Loan splits</h2>
       <p class="hint">Rates are your bank's offer. Picking a fixed term fills in its rate; you can still type over it.</p>
       <label class="f" style="margin-bottom:10px"><span>Total loan</span><div class="amt"><i>$</i><input type="number" inputmode="decimal" min="0" step="1000" data-k="loanTotal"></div></label>
@@ -183,33 +192,28 @@ input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transpa
       <div id="trList"></div>
       <div class="chips"><button class="chip" data-act="addTr">+ Add split</button></div>
       <div class="total"><span>Mortgage, weekly</span><b class="num" id="mTotal"></b></div>
-    </section>
-  </div>
-
-  <section class="panel full" id="paydown">
-    <h2>Capital paid off</h2>
-    <p class="hint">How much of each split your repayments clear over the time you choose.</p>
-    <div class="hz"><label class="f"><span>Time horizon</span><input type="range" min="1" max="15" step="1" data-k="horizon"></label><div class="v num" id="hzVal"></div></div>
-    <div class="bd" id="payList"></div>
-    <p class="fine">Interest-only splits clear nothing — the balance stays where it started until it converts to P&amp;I or is refinanced. Equity from the renovation itself isn't counted here.</p>
-  </section>
-
-  <section class="panel full" id="charts">
-    <h2>Over ten years</h2>
-    <p class="hint">Rates held at today's figures after each fixed term ends — the real cost changes at every refix.</p>
-    <div class="legend" id="legend"></div>
-    <div class="cg">
-      <div><div class="h3" style="margin-top:4px">Interest paid per year</div><div class="fig"><canvas id="intChart"></canvas></div></div>
-      <div><div class="h3" style="margin-top:4px">Balance owing</div><div class="fig"><canvas id="balChart"></canvas></div></div>
     </div>
-    <p class="fine">Bank offer: Floating 5.44% · 6mo 4.75% · 1yr 4.89% · 18mo 5.19% · 2yr 5.29% · 3yr 5.39% · 4yr 5.39% · 5yr 5.49%. Illustrative only — confirm fees, break costs and interest-only limits with your bank. Your changes are saved in this browser on this device.</p>
+    <div class="panel full">
+      <h2>Capital paid off</h2>
+      <p class="hint">How much of each split your repayments clear over the time you choose.</p>
+      <div class="hz"><label class="f"><span>Time horizon</span><input type="range" min="1" max="15" step="1" data-k="horizon"></label><div class="v num" id="hzVal"></div></div>
+      <div class="bd" id="payList"></div>
+      <p class="fine">Interest-only splits clear nothing — the balance stays where it started until it converts to P&amp;I or is refinanced. Equity from the renovation itself isn't counted here.</p>
+    </div>
+    <div class="panel full">
+      <h2>Over ten years</h2>
+      <p class="hint">Rates held at today's figures after each fixed term ends — the real cost changes at every refix.</p>
+      <div class="legend" id="legend"></div>
+      <div class="h3" style="margin-top:4px">Interest paid per year</div><div class="fig"><canvas id="intChart"></canvas></div>
+      <div class="h3">Balance owing</div><div class="fig"><canvas id="balChart"></canvas></div>
+      <p class="fine">Bank offer: Floating 5.44% · 6mo 4.75% · 1yr 4.89% · 18mo 5.19% · 2yr 5.29% · 3yr 5.39% · 4yr 5.39% · 5yr 5.49%. Illustrative only — confirm fees, break costs and interest-only limits with your bank. Your changes are saved in this browser on this device.</p>
+    </div>
   </section>
-</div>
+</main>
 
-<button class="dock" data-act="jump" data-to="verdict" aria-label="Show weekly result">
-  <div><div class="l">Left each week after everything</div><div class="v num" id="dockVal"></div></div>
-  <div style="text-align:right"><div class="l">Rent covers</div><div class="num" id="dockCov" style="font-weight:650"></div></div>
-</button>
+<nav class="tabs" aria-label="Sections">
+  <button data-act="tab" data-t="rent" id="tb-rent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg><span>Rent</span><small class="num" id="tR"></small></button><button data-act="tab" data-t="outgoings" id="tb-outgoings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Outgoings</span><small class="num" id="tO"></small></button><button data-act="tab" data-t="mortgage" id="tb-mortgage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/></svg><span>Mortgage</span><small class="num" id="tM"></small></button>
+</nav>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden>Undo</button></div>
 
 <script>
@@ -335,19 +339,25 @@ function update() {
   const c = calc();
   const ok = c.surplus >= 0;
   $('headline').textContent = ok
-    ? `Rent covers the mortgage and every running cost, with ${money(c.surplus)} a week to spare`
-    : `Rent falls ${money(c.surplus)} a week short of covering the mortgage and running costs`;
+    ? `Rent covers the mortgage and every running cost, with ${money(c.surplus)} a week to spare.`
+    : `Rent falls ${money(c.surplus)} a week short of covering the mortgage and running costs.`;
   $('bigVal').innerHTML = `<span class="${ok?'pos':'neg'}">${signed(c.surplus)}</span><small> /wk</small>`;
   $('bigYr').textContent = `${signed(c.surplus*52)} a year · ${money(c.collected)} in, ${money(c.out)} out`;
   const scale = Math.max(c.collected, c.out, 1);
   $('inBar').style.width = (c.collected/scale*100) + '%';
   $('outM').style.width = (c.mortgage/scale*100) + '%';
   $('outC').style.width = (c.costs/scale*100) + '%';
-  $('inLbl').textContent = money(c.collected) + ' /wk';
-  $('outLbl').textContent = money(c.out) + ' /wk';
+  $('inLbl').textContent = money(c.collected);
+  $('outLbl').textContent = money(c.out);
+  $('kR').textContent = money(c.collected) + ' /wk';
+  $('tR').textContent = money(c.collected) + '/wk';
+  $('tO').textContent = money(c.costs) + '/wk';
+  $('tM').textContent = money(c.mortgage) + '/wk';
+  $('beLbl').textContent = isFinite(c.breakEven) ? money(c.breakEven) + ' /wk' : '—';
   $('kM').textContent = money(c.mortgage) + ' /wk';
   $('kC').textContent = money(c.costs) + ' /wk';
-  $('kCov').innerHTML = `<span class="${ok?'pos':'neg'}">${Math.round(c.coverage)}%</span>`;
+  $('kCov').textContent = Math.round(c.coverage) + '% covered';
+  $('kCov').className = 'pill num ' + (ok ? 'pos' : 'neg');
   $('kBE').textContent = isFinite(c.breakEven) ? money(c.breakEven) + ' /room' : '—';
 
   const rows = [{ name:'Mortgage repayments', sub:`${S.tranches.length} split${S.tranches.length===1?'':'s'}`, wk:c.mortgage, col:'var(--gold)' }]
@@ -389,14 +399,12 @@ function update() {
   }).join('') + `<div class="bdr"><div><b>All splits</b><div class="s">${money(ti)} interest paid over the same ${hz} yr${hz===1?'':'s'}</div></div>
     <div class="r"><b class="num" style="color:var(--gold)">${money(tp)}</b><div class="s num">${to>0?(tp/to*100).toFixed(1):'0.0'}% of ${money(to)}</div></div></div>`;
 
-  $('dockVal').innerHTML = `<span class="${ok?'pos':'neg'}">${signed(c.surplus)}</span>`;
-  $('dockCov').textContent = Math.round(c.coverage) + '%';
   drawCharts();
 }
 
 function drawCharts() {
   $('legend').innerHTML = S.tranches.map((t,i) => `<span><i class="sw" style="background:${colorOf(i)}"></i>${esc(t.name)}</span>`).join('');
-  if (!window.Chart) return;
+  if (!window.Chart || $('tab-mortgage').hidden) return;
   const narrow = window.innerWidth < 520;
   const sims = S.tranches.map(t => simulate(t, 120));
   const yrs = Array.from({length:10}, (_,i) => 'Yr ' + (i+1));
@@ -468,7 +476,8 @@ let resetArmed = false, resetTimer;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, i = +b.dataset.i;
-  if (a === 'jump') { const t = $(b.dataset.to); if (t) t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start' }); return; }
+  if (a === 'tab') { showTab(b.dataset.t, true); return; }
+  if (a === 'toggleSum') { setSum(!$('sum').classList.contains('open')); return; }
   if (a === 'delCost') { const [gone] = S.costs.splice(i, 1); renderCosts(); save(); update();
     toast(`Removed ${gone.name}`, () => { S.costs.splice(i, 0, gone); renderCosts(); save(); update(); }); return; }
   if (a === 'addCost' || a === 'preset') {
@@ -489,9 +498,29 @@ document.addEventListener('click', e => {
     clearTimeout(resetTimer); resetArmed = false; b.textContent = 'Reset to sample'; b.classList.remove('warn');
     S = clone(SAMPLE); save(); fillTopInputs(); renderCosts(); renderTranches(); update(); toast('Back to the sample figures'); }
 });
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (intChart) { intChart.destroy(); balChart.destroy(); intChart = balChart = null; } drawCharts(); }, 200); });
+const TABS = ['rent','outgoings','mortgage'];
+function resetCharts() { if (intChart) { intChart.destroy(); balChart.destroy(); intChart = balChart = null; } }
+function showTab(t, user) {
+  if (!TABS.includes(t)) t = 'rent';
+  TABS.forEach(k => { $('tab-' + k).hidden = k !== t; const b = $('tb-' + k); if (k === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  try { localStorage.setItem(KEY + '.tab', t); } catch (e) {}
+  try { if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t); } catch (e) {}
+  if (user) { setSum(false); window.scrollTo(0, 0); }
+  resetCharts(); drawCharts();
+}
+function setSum(open) {
+  $('sum').classList.toggle('open', open); $('sumMore').hidden = !open;
+  document.querySelector('.sumtop').setAttribute('aria-expanded', String(open));
+  if (open) $('sum').querySelector('.sumin').scrollTop = 0;
+}
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('sum').classList.contains('open')) setSum(false); });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { resetCharts(); drawCharts(); }, 200); });
 
 fillTopInputs(); renderCosts(); renderTranches(); update();
+let startTab = location.hash.slice(1);
+if (!TABS.includes(startTab)) { try { startTab = localStorage.getItem(KEY + '.tab'); } catch (e) {} }
+showTab(startTab || 'rent');
 }
 </script>
 </body>
