@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F2833"/><stop offset="1" stop-color="#0F1419"/></linearGradient>
+    <linearGradient id="hi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- house walls -->
+  <path d="M132 236 V392 a20 20 0 0 0 20 20 H360 a20 20 0 0 0 20-20 V236" fill="#161D27" stroke="#3A4656" stroke-width="8"/>
+  <!-- roof -->
+  <path d="M104 250 L256 124 L408 250" fill="none" stroke="#C9A961" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="330" y="140" width="34" height="62" rx="6" fill="#C9A961"/>
+  <!-- rent in -->
+  <rect x="168" y="262" width="176" height="46" rx="10" fill="#4FB0A5"/>
+  <rect x="168" y="262" width="176" height="20" rx="10" fill="url(#hi)"/>
+  <!-- money out: mortgage + costs -->
+  <clipPath id="out"><rect x="168" y="330" width="160" height="46" rx="10"/></clipPath>
+  <g clip-path="url(#out)">
+    <rect x="168" y="330" width="112" height="46" fill="#C9A961"/>
+    <rect x="280" y="330" width="48" height="46" fill="#D9714E"/>
+    <rect x="168" y="330" width="160" height="20" fill="url(#hi)"/>
+  </g>
+</svg>
