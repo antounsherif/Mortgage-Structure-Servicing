@@ -119,9 +119,13 @@ input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transpa
 .legend span{display:flex;align-items:center;gap:6px}
 .fig{position:relative;height:260px}.fig>canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
 .fine{font-size:13px;color:var(--muted);line-height:1.6;margin:12px 0 0}
-@media(min-width:900px){.mode{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:14px;color:var(--muted)}
+.mode{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:14px;color:var(--muted)}
 .mode .seg{flex:0 1 260px}
 .upd{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:7;min-height:48px;border:0;border-radius:14px;background:var(--gold);color:var(--on-gold);font:inherit;font-size:15px;font-weight:650;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.modesw{margin-bottom:14px}
+.hero{font-size:clamp(38px,11vw,56px);font-weight:750;letter-spacing:-.03em;line-height:1.05;margin:2px 0 4px;color:var(--teal)}
+.cmp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;align-items:center;font-size:13.5px;color:var(--muted);margin:14px 0 8px}
+.cmp b{color:var(--ink);font-size:15px;text-align:right}
 .toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;font-size:14px;transition:.2s;z-index:6;max-width:calc(100% - 24px)}
 .toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
 .toast button{font:inherit;font-weight:650;min-height:36px;padding:0 12px;border-radius:8px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
@@ -193,6 +197,46 @@ input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transpa
   </section>
 
   <section class="tab" id="tab-mortgage" aria-labelledby="tb-mortgage" hidden>
+    <div class="seg modesw" role="group" aria-label="Mortgage mode">
+      <button data-act="mmode" data-v="plan">Plan my splits</button><button data-act="mmode" data-v="borrow">What can I borrow</button>
+    </div>
+    <div id="borrowView" hidden>
+      <div class="panel">
+        <p class="eyebrow" id="bEyebrow"></p>
+        <div class="hero num" id="bMax"></div>
+        <p class="sumline" id="bSub"></p>
+        <div class="cmp">
+          <span>Rent supports</span><div class="track"><div id="bBarMax" style="background:var(--teal)"></div></div><b class="num" id="bLblMax"></b>
+          <span>Your loan</span><div class="track"><div id="bBarYou" style="background:var(--gold)"></div></div><b class="num" id="bLblYou"></b>
+        </div>
+        <p class="note" id="bGap"></p>
+        <div class="keys">
+          <div class="key"><div class="l">Available for repayments</div><div class="v num" id="bAvail"></div></div>
+          <div class="key"><div class="l" id="bStressL">If rates rise</div><div class="v num" id="bStressV"></div></div>
+        </div>
+      </div>
+      <div class="panel full">
+        <h2>Your assumptions</h2>
+        <p class="hint">Rent and outgoings come from their tabs. Keep a buffer so the property isn't running at exactly $0.</p>
+        <div class="trgrid">
+          <label class="f"><span>Buffer to keep</span><div class="amt"><i>$</i><input type="number" inputmode="decimal" min="0" step="10" data-k="bBuffer"></div></label>
+          <label class="f"><span>Stress test, rates +%</span><input type="number" inputmode="decimal" min="0" step="0.25" data-k="bStress"></label>
+          <label class="f"><span>Interest rate</span><select data-k="bRateMode" id="bRateSel"></select></label>
+          <label class="f" id="bCustomWrap"><span>Your rate % p.a.</span><input type="number" inputmode="decimal" min="0" step="0.01" data-k="bRate"></label>
+          <div class="f"><span>Repayment</span><div class="seg">
+            <button data-act="btype" data-v="PI">P&amp;I</button><button data-act="btype" data-v="IO">Int. only</button>
+          </div></div>
+        </div>
+        <label class="f yrs" id="bYearsWrap"><span>Loan term <b id="bYearsLbl"></b> yrs</span><input type="range" min="10" max="30" step="1" data-k="bYears"></label>
+      </div>
+      <div class="panel full">
+        <h2>At each of your bank's rates</h2>
+        <p class="hint" id="bTableHint"></p>
+        <div class="bd" id="bTable"></div>
+        <p class="fine">A cash-flow guide, not a lending decision. Banks test repayments at their own higher rates and usually count only part of the rent, so what they'll lend is often lower.</p>
+      </div>
+    </div>
+    <div id="planView">
     <div class="panel">
       <h2>Loan splits</h2>
       <p class="hint">Rates are your bank's offer. Picking a fixed term fills in its rate; you can still type over it.</p>
@@ -218,6 +262,7 @@ input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transpa
       <div class="h3">Balance owing</div><div class="fig"><canvas id="balChart"></canvas></div>
       <p class="fine">Bank offer: Floating 5.44% · 6mo 4.75% · 1yr 4.89% · 18mo 5.19% · 2yr 5.29% · 3yr 5.39% · 4yr 5.39% · 5yr 5.49%. Illustrative only — confirm fees, break costs and interest-only limits with your bank. Your changes are saved in this browser on this device.</p>
     </div>
+    </div>
   </section>
 </main>
 
@@ -240,6 +285,7 @@ const PRESETS = [
 ];
 const SAMPLE = {
   loanTotal:686000, rooms:7, rentPerRoom:200, occupancy:95, horizon:5, nextId:30,
+  mortMode:'plan', bBuffer:50, bStress:2, bRateMode:'blended', bRate:5.5, bType:'PI', bYears:30,
   tranches:[
     { id:1, name:'Bridge — cheapest short fix', amount:120000, type:'IO', term:'6mo', rate:4.75, years:5 },
     { id:2, name:'Core A — 2yr fixed', amount:280000, type:'PI', term:'2yr', rate:5.29, years:25 },
@@ -346,6 +392,54 @@ function fillTopInputs() { document.querySelectorAll('[data-k]').forEach(el => {
 
 /* ---------- outputs (every change) ---------- */
 let intChart, balChart;
+function maxLoan(weekly, rate, type, years) {
+  const m = weekly*52/12, r = rate/100/12;
+  if (m <= 0) return 0;
+  if (type === 'IO') return r > 0 ? m/r : 0;
+  const n = years*12; return r === 0 ? m*n : m*(1 - Math.pow(1+r, -n))/r;
+}
+function blendedRate() {
+  const tot = S.tranches.reduce((s,t) => s + num(t.amount), 0);
+  return tot > 0 ? S.tranches.reduce((s,t) => s + num(t.amount)*num(t.rate), 0)/tot : RATES['1yr'];
+}
+function bRateNow() { return S.bRateMode === 'blended' ? blendedRate() : S.bRateMode === 'custom' ? num(S.bRate) : RATES[S.bRateMode]; }
+function updateBorrow(c) {
+  const sel = $('bRateSel'), br = blendedRate();
+  const opts = [['blended', `Blended, your splits (${br.toFixed(2)}%)`]].concat(Object.keys(TERMS).map(k => [k, `${TERMS[k]} (${RATES[k]}%)`]), [['custom','Custom rate']]);
+  sel.innerHTML = opts.map(o => `<option value="${o[0]}"${o[0]===S.bRateMode?' selected':''}>${o[1]}</option>`).join('');
+  $('bCustomWrap').hidden = S.bRateMode !== 'custom';
+  $('bYearsWrap').hidden = S.bType === 'IO'; $('bYearsLbl').textContent = num(S.bYears);
+  document.querySelectorAll('[data-act="btype"]').forEach(b => b.classList.toggle('on', b.dataset.v === S.bType));
+  const avail = c.collected - c.costs - num(S.bBuffer), rate = bRateNow(), yrs = num(S.bYears) || 30;
+  const max = maxLoan(avail, rate, S.bType, yrs), stress = maxLoan(avail, rate + num(S.bStress), S.bType, yrs), yours = num(S.loanTotal);
+  const how = S.bType === 'IO' ? 'interest only' : `P&I over ${yrs} years`;
+  $('bEyebrow').textContent = 'The rent can carry a loan of about';
+  if (avail <= 0) {
+    $('bMax').textContent = '$0'; $('bMax').style.color = 'var(--coral)';
+    $('bSub').textContent = `After outgoings and your ${money(S.bBuffer)} buffer, the rent is ${money(avail)} a week short before any mortgage.`;
+  } else {
+    $('bMax').textContent = money(Math.floor(max/1000)*1000); $('bMax').style.color = '';
+    $('bSub').textContent = `at ${rate.toFixed(2)}% ${how}, keeping ${money(S.bBuffer)} a week spare.`;
+  }
+  const scale = Math.max(max, yours, 1);
+  $('bBarMax').style.width = (Math.max(0,max)/scale*100) + '%'; $('bBarYou').style.width = (yours/scale*100) + '%';
+  $('bLblMax').textContent = money(max); $('bLblYou').textContent = money(yours);
+  const gap = max - yours, g = $('bGap');
+  g.style.color = gap >= 0 ? 'var(--teal)' : 'var(--coral)';
+  g.textContent = gap >= 0 ? `Your ${money(yours)} loan is ${money(gap)} inside what the rent supports.` : `Your ${money(yours)} loan is ${money(gap)} more than the rent supports on these settings.`;
+  $('bAvail').textContent = money(Math.max(0, avail)) + ' /wk';
+  $('bStressL').textContent = `If rates rise ${num(S.bStress)}% (to ${(rate + num(S.bStress)).toFixed(2)}%)`;
+  $('bStressV').textContent = money(stress);
+  $('bTableHint').textContent = `The most the rent supports, ${how}, with your ${money(S.bBuffer)} buffer.`;
+  const rows = Object.keys(TERMS).map(k => ({ k, l:TERMS[k], r:RATES[k], v:maxLoan(avail, RATES[k], S.bType, yrs) }));
+  const top = Math.max(...rows.map(x => x.v), 1);
+  $('bTable').innerHTML = rows.map(x => `<div class="bdr"><div>${x.l}<div class="s">${x.r}% p.a.</div></div><div class="r"><b class="num">${money(x.v)}</b><div class="s num">${x.v >= yours ? 'covers your loan' : money(yours - x.v) + ' short'}</div></div><div class="meter"><div style="width:${x.v/top*100}%;background:${x.v >= yours ? 'var(--teal)' : 'var(--coral)'}"></div></div></div>`).join('');
+}
+function setMortMode(m) {
+  S.mortMode = m === 'borrow' ? 'borrow' : 'plan';
+  $('borrowView').hidden = S.mortMode !== 'borrow'; $('planView').hidden = S.mortMode === 'borrow';
+  document.querySelectorAll('[data-act="mmode"]').forEach(b => b.classList.toggle('on', b.dataset.v === S.mortMode));
+}
 function update() {
   const c = calc();
   const ok = c.surplus >= 0;
@@ -410,12 +504,13 @@ function update() {
   }).join('') + `<div class="bdr"><div><b>All splits</b><div class="s">${money(ti)} interest paid over the same ${hz} yr${hz===1?'':'s'}</div></div>
     <div class="r"><b class="num" style="color:var(--gold)">${money(tp)}</b><div class="s num">${to>0?(tp/to*100).toFixed(1):'0.0'}% of ${money(to)}</div></div></div>`;
 
+  updateBorrow(c);
   drawCharts();
 }
 
 function drawCharts() {
   $('legend').innerHTML = S.tranches.map((t,i) => `<span><i class="sw" style="background:${colorOf(i)}"></i>${esc(t.name)}</span>`).join('');
-  if (!window.Chart || $('tab-mortgage').hidden) return;
+  if (!window.Chart || $('tab-mortgage').hidden || $('planView').hidden) return;
   const narrow = window.innerWidth < 520;
   const sims = S.tranches.map(t => simulate(t, 120));
   const yrs = Array.from({length:10}, (_,i) => 'Yr ' + (i+1));
@@ -491,6 +586,8 @@ document.addEventListener('click', e => {
   const a = b.dataset.act, i = +b.dataset.i;
   if (a === 'tab') { showTab(b.dataset.t, true); return; }
   if (a === 'mode') { setMode(b.dataset.v, true); return; }
+  if (a === 'mmode') { setMortMode(b.dataset.v); save(); resetCharts(); update(); window.scrollTo(0, 0); return; }
+  if (a === 'btype') { S.bType = b.dataset.v; save(); update(); return; }
   if (a === 'toggleSum') { setSum(!$('sum').classList.contains('open')); return; }
   if (a === 'delCost') { const [gone] = S.costs.splice(i, 1); renderCosts(); save(); update();
     toast(`Removed ${gone.name}`, () => { S.costs.splice(i, 0, gone); renderCosts(); save(); update(); }); return; }
@@ -510,7 +607,7 @@ document.addEventListener('click', e => {
     if (!resetArmed) { resetArmed = true; b.textContent = 'Tap again to reset'; b.classList.add('warn');
       resetTimer = setTimeout(() => { resetArmed = false; b.textContent = 'Reset to sample'; b.classList.remove('warn'); }, 3000); return; }
     clearTimeout(resetTimer); resetArmed = false; b.textContent = 'Reset to sample'; b.classList.remove('warn');
-    S = clone(SAMPLE); save(); fillTopInputs(); renderCosts(); renderTranches(); update(); toast('Back to the sample figures'); }
+    S = clone(SAMPLE); save(); setMortMode(S.mortMode); fillTopInputs(); renderCosts(); renderTranches(); update(); toast('Back to the sample figures'); }
 });
 const ROOT = document.documentElement, HOST_THEME = ROOT.getAttribute('data-theme');
 function setMode(m, user) {
@@ -541,7 +638,7 @@ window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('sum').classList.contains('open')) setSum(false); });
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { resetCharts(); drawCharts(); }, 200); });
 
-fillTopInputs(); renderCosts(); renderTranches(); update();
+setMortMode(S.mortMode); fillTopInputs(); renderCosts(); renderTranches(); update();
 let startTab = location.hash.slice(1);
 if (!TABS.includes(startTab)) { try { startTab = localStorage.getItem(KEY + '.tab'); } catch (e) {} }
 showTab(startTab || 'rent');
