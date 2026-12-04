@@ -134,6 +134,27 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,in
 .f label>span{display:block;margin-bottom:4px}
 .rhint{font-size:12px;color:var(--muted);margin-top:4px;min-height:18px}
 .rhint button{font:inherit;font-size:12px;color:var(--gold);background:none;border:0;padding:6px 0;text-decoration:underline;cursor:pointer}
+.rcell{position:relative}
+.rcell.best{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.rcell.worst{border-color:var(--coral);box-shadow:inset 0 0 0 1px var(--coral)}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;line-height:1;padding:3px 5px;border-radius:5px;vertical-align:middle}
+.tag.best{background:var(--teal);color:var(--bg)}.tag.worst{background:var(--coral);color:var(--bg)}
+.rcell .tag{position:absolute;top:-7px;right:6px}
+.rcell .sub{font-size:11px;color:var(--muted);white-space:nowrap;margin-top:1px;letter-spacing:-.01em}
+.rverdict{font-size:14px;margin:10px 0 0;color:var(--muted)}.rverdict b{color:var(--ink)}
+.cmpx{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.cmpx summary{cursor:pointer;font-weight:650;min-height:36px;display:flex;align-items:center;color:var(--gold)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px -4px 0}
+.rt{border-collapse:separate;border-spacing:0;font-size:13.5px;width:100%;min-width:560px}
+.rt th,.rt td{padding:8px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+.rt th{font-size:12px;color:var(--muted);font-weight:600}
+.rt th:first-child,.rt td:first-child{text-align:left;position:sticky;left:0;background:var(--panel);z-index:1}
+.rt tbody tr{cursor:pointer}.rt tbody tr:hover td{background:var(--panel2)}
+.rt tr.cur td{font-weight:700}.rt tr.cur td:first-child{color:var(--gold)}
+.rt td.b{background:color-mix(in srgb,var(--teal) 22%,transparent);color:var(--ink);font-weight:700}
+.rt td.w{background:color-mix(in srgb,var(--coral) 22%,transparent);color:var(--ink);font-weight:700}
+.rt td.na{color:var(--muted)}
+.rt tr.mine td{font-style:italic}
 .rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
 .rcell{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px}
 .rcell .l{font-size:12px;color:var(--muted);white-space:nowrap}.rcell .v{font-size:17px;font-weight:700}
@@ -257,6 +278,12 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,in
       <p class="hint" id="rateStatus"></p>
       <label class="f"><span>Rates source</span><select data-k="rateSource" id="rateSrc"></select></label>
       <div class="rgrid" id="rateGrid"></div>
+      <p class="rverdict" id="rateVerdict" hidden></p>
+      <details class="cmpx" id="cmpWrap" hidden>
+        <summary>Compare all banks</summary>
+        <p class="fine" style="margin-top:6px"><span class="tag best">Best</span> lowest rate for that term &nbsp; <span class="tag worst">Worst</span> highest. Tap a bank to use its rates.</p>
+        <div class="scroll"><table class="rt" id="cmpTable"></table></div>
+      </details>
       <div class="chips"><button class="chip" data-act="applyRates">Apply these rates to my splits</button><button class="chip" data-act="refreshRates">Refresh</button></div>
       <p class="fine" id="ocrLine" hidden></p>
     </div>
@@ -339,6 +366,14 @@ async function loadLiveRates(force) {
 }
 function when(t) { const d = new Date(t), today = new Date().toDateString() === d.toDateString();
   return (today ? 'today' : d.toLocaleDateString('en-NZ', { day:'numeric', month:'short' })) + ' at ' + d.toLocaleTimeString('en-NZ', { hour:'numeric', minute:'2-digit' }); }
+function termStats(k) {
+  if (!LIVE || !LIVE.lenders || LIVE.lenders.length < 2) return null;
+  const vs = LIVE.lenders.map(l => ({ n:String(l.name), v:feedRate(l, k) })).filter(x => x.v != null);
+  if (vs.length < 2) return null;
+  const best = Math.min(...vs.map(x => x.v)), worst = Math.max(...vs.map(x => x.v));
+  const by = v => { const ns = vs.filter(x => Math.abs(x.v - v) < 0.005).map(x => x.n); return ns.length > 2 ? ns.length + ' banks' : ns.join(', '); };
+  return { best, worst, bestBy: by(best), worstBy: by(worst) };
+}
 function renderRates() {
   const sel = $('rateSrc'); if (!sel) return;
   const names = LIVE && LIVE.lenders ? LIVE.lenders.map(l => l.name) : BANKS;
@@ -346,11 +381,30 @@ function renderRates() {
   sel.innerHTML = names.map(n => `<option value="${esc(n)}"${n.toLowerCase()===S.rateSource.toLowerCase()?' selected':''}>${esc(n)} (advertised)</option>`).join('') +
     `<option value="lowest"${S.rateSource==='lowest'?' selected':''}>Lowest across banks</option><option value="mine"${S.rateSource==='mine'?' selected':''}>My offer (type your own)</option>`;
   const mine = S.rateSource === 'mine';
+  const ST = {}; Object.keys(TERMS).forEach(k => { ST[k] = termStats(k); });
+  const mark = (k, v) => { const t = ST[k]; if (!t || v == null) return '';
+    if (v <= t.best + 0.005) return 'best'; if (t.worst - t.best > 0.005 && v >= t.worst - 0.005) return 'worst'; return ''; };
+  const tag = m => m ? `<span class="tag ${m}">${m === 'best' ? 'Best' : 'Worst'}</span>` : '';
+  let nb = 0, nw = 0, shown = 0;
   $('rateGrid').innerHTML = Object.keys(TERMS).map(k => {
-    const live = sourceRate(k);
-    if (mine) return `<div class="rcell"><div class="l">${SHORT[k]}</div><input type="number" inputmode="decimal" step="0.01" min="0" aria-label="${TERMS[k]} rate" data-myrate="${k}" value="${num(S.myRates[k])}"></div>`;
-    return `<div class="rcell${live==null?' miss':''}"><div class="l">${SHORT[k]}</div><div class="v num">${live!=null ? live.toFixed(2)+'%' : num(S.myRates[k]).toFixed(2)+'%'}</div></div>`;
+    const live = sourceRate(k), v = mine ? num(S.myRates[k]) : live, m = mark(k, v), t = ST[k];
+    if (t && v != null) { shown++; if (m === 'best') nb++; if (m === 'worst') nw++; }
+    const sub = t && m !== 'best' ? `<div class="sub num" title="Best: ${esc(t.bestBy)}">best ${t.best.toFixed(2)}</div>` : '';
+    if (mine) return `<div class="rcell ${m}">${tag(m)}<div class="l">${SHORT[k]}</div><input type="number" inputmode="decimal" step="0.01" min="0" aria-label="${TERMS[k]} rate" data-myrate="${k}" value="${num(S.myRates[k])}">${sub}</div>`;
+    return `<div class="rcell${live==null?' miss':''} ${m}">${tag(m)}<div class="l">${SHORT[k]}</div><div class="v num">${live!=null ? live.toFixed(2)+'%' : num(S.myRates[k]).toFixed(2)+'%'}</div>${live!=null ? sub : ''}</div>`;
   }).join('');
+  const hasLive = !!(LIVE && LIVE.lenders && LIVE.lenders.length > 1);
+  const rv = $('rateVerdict'); rv.hidden = !hasLive || S.rateSource === 'lowest' || !shown;
+  if (!rv.hidden) { const who = mine ? 'Your offer' : esc(S.rateSource);
+    rv.innerHTML = nb === shown ? `<b>${who}</b> has the best rate on every term.` : nw === shown ? `<b>${who}</b> has the worst rate on every term.` :
+      `<b>${who}</b> is best on ${nb} of ${shown} terms and worst on ${nw}.` + (nb + nw < shown ? ' The rest are in between.' : ''); }
+  $('cmpWrap').hidden = !hasLive;
+  if (hasLive) {
+    const keys = Object.keys(TERMS), cell = (k, v, rank) => { if (v == null) return '<td class="na">–</td>'; const m = rank ? mark(k, v) : ''; return `<td class="num ${m === 'best' ? 'b' : m === 'worst' ? 'w' : ''}">${v.toFixed(2)}</td>`; };
+    const rows = LIVE.lenders.map(l => `<tr data-act="pickBank" data-n="${esc(l.name)}" class="${String(l.name).toLowerCase() === S.rateSource.toLowerCase() ? 'cur' : ''}"><td>${esc(l.name)}</td>${keys.map(k => cell(k, feedRate(l, k), true)).join('')}</tr>`).join('');
+    const mineRow = `<tr data-act="pickBank" data-n="mine" class="mine${mine ? ' cur' : ''}"><td>Your offer</td>${keys.map(k => cell(k, num(S.myRates[k]), true)).join('')}</tr>`;
+    $('cmpTable').innerHTML = `<thead><tr><th>Bank</th>${keys.map(k => `<th>${k === 'floating' ? 'Float' : k}</th>`).join('')}</tr></thead><tbody>${mineRow}${rows}</tbody>`;
+  }
   let st;
   if (mine) st = 'Using the rates you typed in. Switch to a bank to use its advertised rates, updated daily.';
   else if (liveStatus === 'loading') st = 'Getting the latest rates…';
@@ -652,7 +706,7 @@ function apply(el) {
   save(); update();
 }
 document.addEventListener('input', e => apply(e.target));
-document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.f === 'name' && e.target.dataset.l === 'costs') renderCosts(); });
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.myrate) { renderRates(); return; } if (e.target.dataset && e.target.dataset.f === 'name' && e.target.dataset.l === 'costs') renderCosts(); });
 
 let toastTimer, undoFn = null;
 function toast(msg, undo) {
@@ -684,6 +738,7 @@ document.addEventListener('click', e => {
   if (a === 'mode') { setMode(b.dataset.v, true); return; }
   if (a === 'mmode') { setMortMode(b.dataset.v); save(); resetCharts(); update(); window.scrollTo(0, 0); return; }
   if (a === 'applyRates') { S.tranches.forEach(t => { t.rate = Math.round(rateFor(t.term)*100)/100; }); renderTranches(); save(); update(); toast(`Splits now use ${srcName()}'s rates`); return; }
+  if (a === 'pickBank') { S.rateSource = b.dataset.n; save(); renderRates(); update(); toast(S.rateSource === 'mine' ? 'Using your offer rates' : `Using ${S.rateSource}'s rates`); return; }
   if (a === 'useRate') { const t = S.tranches[i]; t.rate = Math.round(rateFor(t.term)*100)/100; const r = document.querySelector(`[data-l="tranches"][data-i="${i}"][data-f="rate"]`); if (r) r.value = t.rate; save(); update(); return; }
   if (a === 'refreshRates') { loadLiveRates(true); return; }
   if (a === 'btype') { S.bType = b.dataset.v; save(); update(); return; }
