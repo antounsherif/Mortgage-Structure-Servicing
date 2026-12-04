@@ -160,6 +160,9 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,in
 .rt td.w{background:color-mix(in srgb,var(--coral) 22%,transparent);color:var(--ink);font-weight:700}
 .rt td.na{color:var(--muted)}
 .rt tr.mine td{font-style:italic}
+.addrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.addrow .btn{min-height:44px;border-radius:10px}
+.cost.fresh{animation:fresh 1.6s ease}@keyframes fresh{from{background:color-mix(in srgb,var(--gold) 22%,transparent)}to{background:transparent}}
 .rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
 .rcell{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px}
 .rcell .l{font-size:12px;color:var(--muted);white-space:nowrap}.rcell .v{font-size:17px;font-weight:700}
@@ -233,8 +236,11 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,in
     <div class="panel">
       <h2>Outgoings</h2>
       <p class="hint">Enter each cost the way it's billed and it's turned into a weekly figure. Starting figures are samples — swap in your quotes and bills. Choose “% of rent” for fees charged on rent collected, like a property manager.</p>
+      <div class="addrow">
+        <select id="addSel" aria-label="Cost to add"></select>
+        <button class="btn gold" data-act="addFromSel">+ Add</button>
+      </div>
       <div id="costList"></div>
-      <div class="chips" id="chips"></div>
       <div class="total"><span>Running costs, weekly</span><b class="num" id="costTotal"></b></div>
     </div>
   </section>
@@ -431,8 +437,11 @@ const TERMS = { floating:'Floating', '6mo':'6mo fixed', '1yr':'1yr fixed', '18mo
 const FREQ = { weekly:{l:'Weekly',n:52}, fortnightly:{l:'Fortnightly',n:26}, monthly:{l:'Monthly',n:12}, quarterly:{l:'Quarterly',n:4}, yearly:{l:'Yearly',n:1}, pct:{l:'% of rent',n:0} };
 const PALETTE = ['#C9A961','#4FB0A5','#6E8FB5','#D9714E','#B48EAD','#8FBF7A','#E0B36A'];
 const PRESETS = [
-  ['Water rates','quarterly',0], ['Letting fee','yearly',0], ['Smoke alarm service','yearly',0], ['Pest control','yearly',0],
-  ['Gardening','monthly',0], ['Bank / loan fees','monthly',0], ['Body corporate','quarterly',0], ['Rubbish & recycling','monthly',0]
+  ['Council rates','quarterly',0], ['Water rates','quarterly',0], ['Landlord insurance','yearly',0], ['Property manager (real estate)','pct',8],
+  ['Letting fee','yearly',0], ['Emergency repairs fund','monthly',0], ['Maintenance','monthly',0], ['Healthy Homes & compliance','yearly',0],
+  ['Smoke alarm service','yearly',0], ['Pest control','yearly',0], ['Lawns & cleaning','monthly',0], ['Gardening','monthly',0],
+  ['Power','monthly',0], ['Internet','monthly',0], ['Gas','monthly',0], ['Rubbish & recycling','monthly',0],
+  ['Body corporate','quarterly',0], ['Accountant','yearly',0], ['Bank / loan fees','monthly',0], ['Furniture & appliances','yearly',0]
 ];
 const SAMPLE = {
   loanTotal:686000, rooms:7, rentPerRoom:200, occupancy:95, horizon:5, nextId:30,
@@ -514,10 +523,12 @@ function renderCosts() {
         <select aria-label="How often" data-l="costs" data-i="${i}" data-f="freq">${opts(c.freq)}</select>
         <div class="wk num"><span><b data-cwk="${i}"></b><small> /wk</small></span></div>
       </div>
-    </div>`).join('') : '<p class="empty">No running costs yet — add one below.</p>';
+    </div>`).join('') : '<p class="empty">No running costs yet — pick one above and tap Add.</p>';
   const have = new Set(S.costs.map(c => c.name.toLowerCase()));
-  $('chips').innerHTML = '<button class="chip" data-act="addCost">+ Add cost</button>' +
-    PRESETS.filter(p => !have.has(p[0].toLowerCase())).map((p,i) => `<button class="chip" data-act="preset" data-p="${PRESETS.indexOf(p)}">+ ${esc(p[0])}</button>`).join('');
+  const keep = $('addSel').value;
+  $('addSel').innerHTML = '<option value="custom">Custom cost…</option><optgroup label="Common costs">' +
+    PRESETS.map((p,i) => have.has(p[0].toLowerCase()) ? '' : `<option value="${i}">${esc(p[0])}</option>`).join('') + '</optgroup>';
+  if ([...$('addSel').options].some(o => o.value === keep)) $('addSel').value = keep;
 }
 function renderTranches() {
   $('trList').innerHTML = S.tranches.map((t,i) => `
@@ -754,11 +765,12 @@ document.addEventListener('click', e => {
   if (a === 'toggleSum') { setSum(!$('sum').classList.contains('open')); return; }
   if (a === 'delCost') { const [gone] = S.costs.splice(i, 1); renderCosts(); save(); update();
     toast(`Removed ${gone.name}`, () => { S.costs.splice(i, 0, gone); renderCosts(); save(); update(); }); return; }
-  if (a === 'addCost' || a === 'preset') {
-    const p = a === 'preset' ? PRESETS[+b.dataset.p] : ['New cost','monthly',0];
-    S.costs.push({ id: S.nextId++, name:p[0], amount:p[2], freq:p[1] }); renderCosts(); save(); update();
-    const ins = document.querySelectorAll(`[data-l="costs"][data-f="${a==='preset'?'amount':'name'}"]`); const last = ins[ins.length-1];
-    if (last) { last.focus(); if (last.select) last.select(); } return; }
+  if (a === 'addFromSel') {
+    const v = $('addSel').value, custom = v === 'custom', p = custom ? ['New cost','monthly',0] : PRESETS[+v];
+    S.costs.unshift({ id: S.nextId++, name:p[0], amount:p[2], freq:p[1] }); $('addSel').value = 'custom'; renderCosts(); save(); update();
+    const first = document.querySelector(`[data-l="costs"][data-i="0"][data-f="${custom?'name':'amount'}"]`);
+    const row = first && first.closest('.cost'); if (row) { row.classList.add('fresh'); row.scrollIntoView({ block:'center', behavior:'smooth' }); }
+    if (first) { first.focus({ preventScroll:true }); if (first.select) first.select(); } return; }
   if (a === 'type') { S.tranches[i].type = b.dataset.v; renderTranches(); save(); update(); return; }
   if (a === 'delTr') { const [gone] = S.tranches.splice(i, 1); renderTranches(); save(); update();
     toast(`Removed ${gone.name}`, () => { S.tranches.splice(i, 0, gone); renderTranches(); save(); update(); }); return; }
