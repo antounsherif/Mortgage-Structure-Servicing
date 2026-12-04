@@ -37,6 +37,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,
 .sumtop{display:flex;width:100%;align-items:flex-end;justify-content:space-between;gap:12px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .sum .big{display:block;font-size:clamp(36px,10vw,48px);font-weight:750;letter-spacing:-.03em;line-height:1.05;margin-top:2px}
 .sum .big small{font-size:15px;font-weight:500;color:var(--muted);letter-spacing:0}
+.sumrow{display:flex;align-items:flex-end;gap:8px}.sumrow .sumtop{flex:1}
+.themebtn{flex:none;width:44px;height:44px;margin-bottom:-2px;border-radius:22px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.themebtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:430px){.pw{display:none}}
 .covwrap{display:flex;align-items:center;gap:6px;padding-bottom:6px}
 .pill{font-size:14px;font-weight:650;padding:5px 10px;border-radius:14px;border:1px solid currentColor}
 .chev{width:22px;height:22px;fill:none;stroke:var(--muted);stroke-width:2;transition:transform .2s}
@@ -171,6 +176,7 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,in
 <body>
 <header class="sum" id="sum" aria-live="polite">
   <div class="sumin">
+    <div class="sumrow">
     <button class="sumtop" data-act="toggleSum" aria-expanded="false" aria-controls="sumMore">
       <span class="st">
         <span class="eyebrow">Left each week after everything</span>
@@ -178,6 +184,8 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,in
       </span>
       <span class="covwrap"><span class="pill num" id="kCov"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
     </button>
+    <button class="themebtn" data-act="quickTheme" id="themeBtn" aria-label="Switch to dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="themeIco" d=""/></svg></button>
+    </div>
     <p class="sumline" id="headline"></p>
     <div class="mini">
       <span>In</span><div class="track sm"><div id="inBar" style="background:var(--teal)"></div></div><b class="num" id="inLbl"></b>
@@ -605,7 +613,7 @@ function update() {
   $('beLbl').textContent = isFinite(c.breakEven) ? money(c.breakEven) + ' /wk' : '—';
   $('kM').textContent = money(c.mortgage) + ' /wk';
   $('kC').textContent = money(c.costs) + ' /wk';
-  $('kCov').textContent = Math.round(c.coverage) + '% covered';
+  $('kCov').innerHTML = Math.round(c.coverage) + '%<span class="pw"> covered</span>';
   $('kCov').className = 'pill num ' + (ok ? 'pos' : 'neg');
   $('kBE').textContent = isFinite(c.breakEven) ? money(c.breakEven) + ' /room' : '—';
 
@@ -736,6 +744,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.act, i = +b.dataset.i;
   if (a === 'tab') { showTab(b.dataset.t, true); return; }
   if (a === 'mode') { setMode(b.dataset.v, true); return; }
+  if (a === 'quickTheme') { setMode(isDark() ? 'light' : 'dark', true); toast(isDark() ? 'Dark mode on' : 'Light mode on'); return; }
   if (a === 'mmode') { setMortMode(b.dataset.v); save(); resetCharts(); update(); window.scrollTo(0, 0); return; }
   if (a === 'applyRates') { S.tranches.forEach(t => { t.rate = Math.round(rateFor(t.term)*100)/100; }); renderTranches(); save(); update(); toast(`Splits now use ${srcName()}'s rates`); return; }
   if (a === 'pickBank') { S.rateSource = b.dataset.n; save(); renderRates(); update(); toast(S.rateSource === 'mine' ? 'Using your offer rates' : `Using ${S.rateSource}'s rates`); return; }
@@ -764,15 +773,20 @@ document.addEventListener('click', e => {
     S = clone(SAMPLE); save(); setMortMode(S.mortMode); renderRates(); fillTopInputs(); renderCosts(); renderTranches(); update(); toast('Back to the sample figures'); }
 });
 const ROOT = document.documentElement, HOST_THEME = ROOT.getAttribute('data-theme');
+const SUN = 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z';
+const MOON = 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z';
+function isDark() { const t = ROOT.getAttribute('data-theme'); return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
+function syncThemeBtn() { const d = isDark(), ico = $('themeIco'); if (ico) ico.setAttribute('d', d ? SUN : MOON); const b = $('themeBtn'); if (b) b.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode'); }
 function setMode(m, user) {
   if (!['auto','light','dark'].includes(m)) m = 'auto';
   if (m === 'auto') { if (HOST_THEME) ROOT.setAttribute('data-theme', HOST_THEME); else ROOT.removeAttribute('data-theme'); }
   else ROOT.setAttribute('data-theme', m);
   document.querySelectorAll('[data-act="mode"]').forEach(b => b.classList.toggle('on', b.dataset.v === m));
+  syncThemeBtn();
   if (user) { try { localStorage.setItem(KEY + '.mode', m); } catch (e) {} }
   resetCharts(); drawCharts();
 }
-try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { resetCharts(); drawCharts(); }); } catch (e) {}
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { syncThemeBtn(); resetCharts(); drawCharts(); }); } catch (e) {}
 const TABS = ['rent','outgoings','mortgage'];
 function resetCharts() { if (intChart) { intChart.destroy(); balChart.destroy(); intChart = balChart = null; } }
 function showTab(t, user) {
