@@ -126,6 +126,20 @@ input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transpa
 .hero{font-size:clamp(38px,11vw,56px);font-weight:750;letter-spacing:-.03em;line-height:1.05;margin:2px 0 4px;color:var(--teal)}
 .cmp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;align-items:center;font-size:13.5px;color:var(--muted);margin:14px 0 8px}
 .cmp b{color:var(--ink);font-size:15px;text-align:right}
+input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.btn.sm{min-height:40px;font-size:14px;padding:0 14px}
+.addbig{display:block;width:100%;margin-top:10px;min-height:48px;border:1.5px dashed var(--line);border-radius:10px;background:transparent;color:var(--gold);font:inherit;font-weight:650;cursor:pointer}
+.addbig:hover{border-color:var(--gold)}
+.f label>span{display:block;margin-bottom:4px}
+.rhint{font-size:12px;color:var(--muted);margin-top:4px;min-height:18px}
+.rhint button{font:inherit;font-size:12px;color:var(--gold);background:none;border:0;padding:6px 0;text-decoration:underline;cursor:pointer}
+.rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.rcell{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px}
+.rcell .l{font-size:12px;color:var(--muted);white-space:nowrap}.rcell .v{font-size:17px;font-weight:700}
+.rcell input{min-height:36px;padding:4px 6px;margin-top:2px;font-weight:700}
+.rcell.miss .v{color:var(--muted);font-weight:500}
+@media(max-width:380px){.rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;font-size:14px;transition:.2s;z-index:6;max-width:calc(100% - 24px)}
 .toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
 .toast button{font:inherit;font-weight:650;min-height:36px;padding:0 12px;border-radius:8px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
@@ -230,21 +244,30 @@ input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transpa
         <label class="f yrs" id="bYearsWrap"><span>Loan term <b id="bYearsLbl"></b> yrs</span><input type="range" min="10" max="30" step="1" data-k="bYears"></label>
       </div>
       <div class="panel full">
-        <h2>At each of your bank's rates</h2>
+        <h2 id="bTableTitle">At each fixed term</h2>
         <p class="hint" id="bTableHint"></p>
         <div class="bd" id="bTable"></div>
+        <p class="fine" id="bOcr" hidden></p>
         <p class="fine">A cash-flow guide, not a lending decision. Banks test repayments at their own higher rates and usually count only part of the rent, so what they'll lend is often lower.</p>
       </div>
     </div>
     <div id="planView">
-    <div class="panel">
-      <h2>Loan splits</h2>
-      <p class="hint">Rates are your bank's offer. Picking a fixed term fills in its rate; you can still type over it.</p>
+    <div class="panel" id="ratesPanel">
+      <h2>Bank rates</h2>
+      <p class="hint" id="rateStatus"></p>
+      <label class="f"><span>Rates source</span><select data-k="rateSource" id="rateSrc"></select></label>
+      <div class="rgrid" id="rateGrid"></div>
+      <div class="chips"><button class="chip" data-act="applyRates">Apply these rates to my splits</button><button class="chip" data-act="refreshRates">Refresh</button></div>
+      <p class="fine" id="ocrLine" hidden></p>
+    </div>
+    <div class="panel full">
+      <div class="phead"><h2>Loan splits</h2><button class="btn sm" data-act="addTr">+ Add split</button></div>
+      <p class="hint">Picking a fixed term fills in its rate from your chosen source above; you can still type over it.</p>
       <label class="f" style="margin-bottom:10px"><span>Total loan</span><div class="amt"><i>$</i><input type="number" inputmode="decimal" min="0" step="1000" data-k="loanTotal"></div></label>
       <div class="alloc" id="alloc"></div>
       <p class="note" id="allocNote"></p>
       <div id="trList"></div>
-      <div class="chips"><button class="chip" data-act="addTr">+ Add split</button></div>
+      <button class="addbig" data-act="addTr">+ Add another split</button>
       <div class="total"><span>Mortgage, weekly</span><b class="num" id="mTotal"></b></div>
     </div>
     <div class="panel full">
@@ -260,7 +283,7 @@ input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transpa
       <div class="legend" id="legend"></div>
       <div class="h3" style="margin-top:4px">Interest paid per year</div><div class="fig"><canvas id="intChart"></canvas></div>
       <div class="h3">Balance owing</div><div class="fig"><canvas id="balChart"></canvas></div>
-      <p class="fine">Bank offer: Floating 5.44% · 6mo 4.75% · 1yr 4.89% · 18mo 5.19% · 2yr 5.29% · 3yr 5.39% · 4yr 5.39% · 5yr 5.49%. Illustrative only — confirm fees, break costs and interest-only limits with your bank. Your changes are saved in this browser on this device.</p>
+      <p class="fine">Illustrative only — confirm fees, break costs and interest-only limits with your bank. Your changes are saved in this browser on this device.</p>
     </div>
     </div>
   </section>
@@ -275,7 +298,73 @@ input[type=range]{accent-color:var(--gold);padding:0;border:0;background:transpa
 <script>
 {
 const KEY = 'rentalServicing.v1';
-const RATES = { floating:5.44, '6mo':4.75, '1yr':4.89, '18mo':5.19, '2yr':5.29, '3yr':5.39, '4yr':5.39, '5yr':5.49 };
+const API = 'https://refix.nz/api';
+const FEED_TERMS = { '6mo':'6 months', '1yr':'1 year', '18mo':'18 months', '2yr':'2 years', '3yr':'3 years', '4yr':'4 years', '5yr':'5 years' };
+const SHORT = { floating:'Floating', '6mo':'6 months', '1yr':'1 year', '18mo':'18 months', '2yr':'2 years', '3yr':'3 years', '4yr':'4 years', '5yr':'5 years' };
+const BANKS = ['Westpac','ANZ','ASB','BNZ','Kiwibank','TSB','SBS Bank','Co-operative Bank','Heartland','Rabobank'];
+let LIVE = null; // { at, lenders:[{name,floatingRate,fixedRates}] , ocr:[...] }
+try { LIVE = JSON.parse(localStorage.getItem('rentalServicing.rates')); } catch (e) {}
+let liveStatus = 'idle';
+function lender(name) { return LIVE && LIVE.lenders ? LIVE.lenders.find(l => String(l.name).toLowerCase() === name.toLowerCase()) || LIVE.lenders.find(l => String(l.name).toLowerCase().includes(name.toLowerCase().split(' ')[0])) : null; }
+function feedRate(l, term) {
+  if (!l) return null;
+  const v = term === 'floating' ? l.floatingRate : (l.fixedRates || {})[FEED_TERMS[term]];
+  return typeof v === 'number' && isFinite(v) && v > 0 ? v : null;
+}
+function sourceRate(term) { // null when the chosen source has no figure for this term
+  const src = S.rateSource;
+  if (src === 'mine') return null;
+  if (src === 'lowest') { const vs = (LIVE && LIVE.lenders || []).map(l => feedRate(l, term)).filter(v => v != null); return vs.length ? Math.min(...vs) : null; }
+  return feedRate(lender(src), term);
+}
+function rateFor(term) { const v = sourceRate(term); return v != null ? v : num((S.myRates || {})[term]); }
+function srcName() { return S.rateSource === 'mine' ? 'your offer' : S.rateSource === 'lowest' ? 'the lowest bank' : S.rateSource; }
+async function loadLiveRates(force) {
+  if (location.protocol !== 'https:') { liveStatus = 'blocked'; renderRates(); return; }
+  if (!force && LIVE && Date.now() - LIVE.at < 3*3600*1000) { liveStatus = 'ok'; renderRates(); return; }
+  liveStatus = 'loading'; renderRates();
+  try {
+    const r = await fetch(API + '/latest-rates/special/banks', { cache:'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    let data = await r.json(); if (!Array.isArray(data)) data = data.lenders || data.data || [];
+    const lenders = data.filter(l => l && l.name).map(l => ({ name:String(l.name), floatingRate:l.floatingRate, fixedRates:l.fixedRates || {} }));
+    if (!lenders.length) throw new Error('empty');
+    let ocr = [];
+    try { const o = await fetch(API + '/ocr-expectations', { cache:'no-store' }); if (o.ok) { const j = await o.json(); if (Array.isArray(j)) ocr = j; } } catch (e) {}
+    LIVE = { at: Date.now(), lenders, ocr };
+    try { localStorage.setItem('rentalServicing.rates', JSON.stringify(LIVE)); } catch (e) {}
+    liveStatus = 'ok';
+  } catch (e) { liveStatus = 'failed'; }
+  renderRates(); update();
+}
+function when(t) { const d = new Date(t), today = new Date().toDateString() === d.toDateString();
+  return (today ? 'today' : d.toLocaleDateString('en-NZ', { day:'numeric', month:'short' })) + ' at ' + d.toLocaleTimeString('en-NZ', { hour:'numeric', minute:'2-digit' }); }
+function renderRates() {
+  const sel = $('rateSrc'); if (!sel) return;
+  const names = LIVE && LIVE.lenders ? LIVE.lenders.map(l => l.name) : BANKS;
+  if (S.rateSource !== 'mine' && S.rateSource !== 'lowest' && !names.some(n => n.toLowerCase() === S.rateSource.toLowerCase())) names.unshift(S.rateSource);
+  sel.innerHTML = names.map(n => `<option value="${esc(n)}"${n.toLowerCase()===S.rateSource.toLowerCase()?' selected':''}>${esc(n)} (advertised)</option>`).join('') +
+    `<option value="lowest"${S.rateSource==='lowest'?' selected':''}>Lowest across banks</option><option value="mine"${S.rateSource==='mine'?' selected':''}>My offer (type your own)</option>`;
+  const mine = S.rateSource === 'mine';
+  $('rateGrid').innerHTML = Object.keys(TERMS).map(k => {
+    const live = sourceRate(k);
+    if (mine) return `<div class="rcell"><div class="l">${SHORT[k]}</div><input type="number" inputmode="decimal" step="0.01" min="0" aria-label="${TERMS[k]} rate" data-myrate="${k}" value="${num(S.myRates[k])}"></div>`;
+    return `<div class="rcell${live==null?' miss':''}"><div class="l">${SHORT[k]}</div><div class="v num">${live!=null ? live.toFixed(2)+'%' : num(S.myRates[k]).toFixed(2)+'%'}</div></div>`;
+  }).join('');
+  let st;
+  if (mine) st = 'Using the rates you typed in. Switch to a bank to use its advertised rates, updated daily.';
+  else if (liveStatus === 'loading') st = 'Getting the latest rates…';
+  else if (LIVE && LIVE.lenders) {
+    const missing = Object.keys(TERMS).filter(k => sourceRate(k) == null).length;
+    st = `${S.rateSource==='lowest'?'Lowest advertised special rate across banks':esc(S.rateSource)+' advertised special rates'} from <a href="https://refix.nz" style="color:var(--gold)">refix.nz</a>, fetched ${when(LIVE.at)}. Updated daily; may lag the bank's own site by up to a day.` +
+      (liveStatus === 'failed' ? ' Couldn\'t refresh just now, so these are the last saved rates.' : '') +
+      (missing ? ` Greyed terms aren't offered, so your own rate is used.` : '');
+  } else st = liveStatus === 'blocked' ? `${esc(S.rateSource==='lowest'?'Bank':S.rateSource)} rates load on the GitHub Pages version of this app. Until then, the rates below are your own offer.` : 'Couldn\'t reach the live rates, so your offer rates are being used.';
+  $('rateStatus').innerHTML = st;
+  const next = LIVE && Array.isArray(LIVE.ocr) ? LIVE.ocr.find(o => o && o.date && new Date(o.date) >= new Date(new Date().toDateString())) : null;
+  const ocrTxt = next ? `Next Reserve Bank OCR decision ${new Date(next.date).toLocaleDateString('en-NZ', { day:'numeric', month:'short', year:'numeric' })}: the market expects ${esc(next.direction)}${next.probability ? ' (' + esc(next.probability) + ')' : ''}.` : '';
+  ['ocrLine','bOcr'].forEach(id => { const el = $(id); if (el) { el.hidden = !next; el.textContent = ocrTxt; } });
+}
 const TERMS = { floating:'Floating', '6mo':'6mo fixed', '1yr':'1yr fixed', '18mo':'18mo fixed', '2yr':'2yr fixed', '3yr':'3yr fixed', '4yr':'4yr fixed', '5yr':'5yr fixed' };
 const FREQ = { weekly:{l:'Weekly',n:52}, fortnightly:{l:'Fortnightly',n:26}, monthly:{l:'Monthly',n:12}, quarterly:{l:'Quarterly',n:4}, yearly:{l:'Yearly',n:1}, pct:{l:'% of rent',n:0} };
 const PALETTE = ['#C9A961','#4FB0A5','#6E8FB5','#D9714E','#B48EAD','#8FBF7A','#E0B36A'];
@@ -285,7 +374,7 @@ const PRESETS = [
 ];
 const SAMPLE = {
   loanTotal:686000, rooms:7, rentPerRoom:200, occupancy:95, horizon:5, nextId:30,
-  mortMode:'plan', bBuffer:50, bStress:2, bRateMode:'blended', bRate:5.5, bType:'PI', bYears:30,
+  rateSource:'Westpac', myRates:{ floating:5.44, '6mo':4.75, '1yr':4.89, '18mo':5.19, '2yr':5.29, '3yr':5.39, '4yr':5.39, '5yr':5.49 }, mortMode:'plan', bBuffer:50, bStress:2, bRateMode:'blended', bRate:5.5, bType:'PI', bYears:30,
   tranches:[
     { id:1, name:'Bridge — cheapest short fix', amount:120000, type:'IO', term:'6mo', rate:4.75, years:5 },
     { id:2, name:'Core A — 2yr fixed', amount:280000, type:'PI', term:'2yr', rate:5.29, years:25 },
@@ -377,7 +466,7 @@ function renderTranches() {
       </div>
       <div class="trgrid">
         <label class="f"><span>Amount</span><div class="amt"><i>$</i><input type="number" inputmode="decimal" min="0" step="5000" data-l="tranches" data-i="${i}" data-f="amount" value="${num(t.amount)}"></div></label>
-        <label class="f"><span>Rate % p.a.</span><input type="number" inputmode="decimal" min="0" step="0.01" data-l="tranches" data-i="${i}" data-f="rate" value="${num(t.rate)}"></label>
+        <div class="f"><label><span>Rate % p.a.</span><input type="number" inputmode="decimal" min="0" step="0.01" data-l="tranches" data-i="${i}" data-f="rate" value="${num(t.rate)}"></label><div class="rhint" data-rh="${i}"></div></div>
         <label class="f"><span>Fixed term</span><select data-l="tranches" data-i="${i}" data-f="term">${Object.keys(TERMS).map(k => `<option value="${k}"${k===t.term?' selected':''}>${TERMS[k]}</option>`).join('')}</select></label>
         <div class="f"><span>Repayment</span><div class="seg">
           <button data-act="type" data-i="${i}" data-v="PI" class="${t.type==='PI'?'on':''}">P&amp;I</button>
@@ -388,7 +477,7 @@ function renderTranches() {
       <div class="trfoot"><span>${t.type==='IO'?'Interest only':'Principal & interest'}</span><b class="num" data-twk="${i}"></b></div>
     </div>`).join('');
 }
-function fillTopInputs() { document.querySelectorAll('[data-k]').forEach(el => { el.value = S[el.dataset.k]; }); }
+function fillTopInputs() { document.querySelectorAll('[data-k]').forEach(el => { if (el.dataset.k !== 'rateSource') el.value = S[el.dataset.k]; }); }
 
 /* ---------- outputs (every change) ---------- */
 let intChart, balChart;
@@ -400,12 +489,12 @@ function maxLoan(weekly, rate, type, years) {
 }
 function blendedRate() {
   const tot = S.tranches.reduce((s,t) => s + num(t.amount), 0);
-  return tot > 0 ? S.tranches.reduce((s,t) => s + num(t.amount)*num(t.rate), 0)/tot : RATES['1yr'];
+  return tot > 0 ? S.tranches.reduce((s,t) => s + num(t.amount)*num(t.rate), 0)/tot : rateFor('1yr');
 }
-function bRateNow() { return S.bRateMode === 'blended' ? blendedRate() : S.bRateMode === 'custom' ? num(S.bRate) : RATES[S.bRateMode]; }
+function bRateNow() { return S.bRateMode === 'blended' ? blendedRate() : S.bRateMode === 'custom' ? num(S.bRate) : rateFor(S.bRateMode); }
 function updateBorrow(c) {
   const sel = $('bRateSel'), br = blendedRate();
-  const opts = [['blended', `Blended, your splits (${br.toFixed(2)}%)`]].concat(Object.keys(TERMS).map(k => [k, `${TERMS[k]} (${RATES[k]}%)`]), [['custom','Custom rate']]);
+  const opts = [['blended', `Blended, your splits (${br.toFixed(2)}%)`]].concat(Object.keys(TERMS).map(k => [k, `${TERMS[k]} (${rateFor(k).toFixed(2)}%)`]), [['custom','Custom rate']]);
   sel.innerHTML = opts.map(o => `<option value="${o[0]}"${o[0]===S.bRateMode?' selected':''}>${o[1]}</option>`).join('');
   $('bCustomWrap').hidden = S.bRateMode !== 'custom';
   $('bYearsWrap').hidden = S.bType === 'IO'; $('bYearsLbl').textContent = num(S.bYears);
@@ -430,10 +519,11 @@ function updateBorrow(c) {
   $('bAvail').textContent = money(Math.max(0, avail)) + ' /wk';
   $('bStressL').textContent = `If rates rise ${num(S.bStress)}% (to ${(rate + num(S.bStress)).toFixed(2)}%)`;
   $('bStressV').textContent = money(stress);
+  $('bTableTitle').textContent = `At ${srcName()}'s rates`;
   $('bTableHint').textContent = `The most the rent supports, ${how}, with your ${money(S.bBuffer)} buffer.`;
-  const rows = Object.keys(TERMS).map(k => ({ k, l:TERMS[k], r:RATES[k], v:maxLoan(avail, RATES[k], S.bType, yrs) }));
+  const rows = Object.keys(TERMS).map(k => ({ k, l:TERMS[k], r:rateFor(k), v:maxLoan(avail, rateFor(k), S.bType, yrs) }));
   const top = Math.max(...rows.map(x => x.v), 1);
-  $('bTable').innerHTML = rows.map(x => `<div class="bdr"><div>${x.l}<div class="s">${x.r}% p.a.</div></div><div class="r"><b class="num">${money(x.v)}</b><div class="s num">${x.v >= yours ? 'covers your loan' : money(yours - x.v) + ' short'}</div></div><div class="meter"><div style="width:${x.v/top*100}%;background:${x.v >= yours ? 'var(--teal)' : 'var(--coral)'}"></div></div></div>`).join('');
+  $('bTable').innerHTML = rows.map(x => `<div class="bdr"><div>${x.l}<div class="s">${x.r.toFixed(2)}% p.a.</div></div><div class="r"><b class="num">${money(x.v)}</b><div class="s num">${x.v >= yours ? 'covers your loan' : money(yours - x.v) + ' short'}</div></div><div class="meter"><div style="width:${x.v/top*100}%;background:${x.v >= yours ? 'var(--teal)' : 'var(--coral)'}"></div></div></div>`).join('');
 }
 function setMortMode(m) {
   S.mortMode = m === 'borrow' ? 'borrow' : 'plan';
@@ -488,7 +578,10 @@ function update() {
   const note = $('allocNote');
   note.style.color = Math.abs(diff) < 1 ? 'var(--teal)' : 'var(--coral)';
   note.textContent = Math.abs(diff) < 1 ? `Fully allocated across ${S.tranches.length} splits.` : diff > 0 ? `${money(diff)} not yet allocated.` : `${money(diff)} over the loan total — reduce a split.`;
-  S.tranches.forEach((t,i) => { const el = document.querySelector(`[data-twk="${i}"]`); if (el) el.textContent = money(trMonthly(t)*12/52) + ' /wk'; });
+  S.tranches.forEach((t,i) => { const el = document.querySelector(`[data-twk="${i}"]`); if (el) el.textContent = money(trMonthly(t)*12/52) + ' /wk';
+    const h = document.querySelector(`[data-rh="${i}"]`); if (!h) return;
+    const src = rateFor(t.term), from = sourceRate(t.term) == null ? 'Your offer' : S.rateSource === 'lowest' ? 'Lowest bank' : S.rateSource;
+    h.innerHTML = Math.abs(src - num(t.rate)) < 0.005 ? `${esc(from)} ${esc(SHORT[t.term].toLowerCase())} rate` : `<button data-act="useRate" data-i="${i}">Use ${esc(from)}: ${src.toFixed(2)}%</button>`; });
   $('mTotal').textContent = money(c.mortgage) + ' /wk';
 
   const hz = num(S.horizon) || 1, months = Math.round(hz*12);
@@ -542,13 +635,16 @@ function drawCharts() {
 
 /* ---------- events ---------- */
 function apply(el) {
-  const d = el.dataset; if (!d || (!d.k && !d.l)) return;
+  const d = el.dataset; if (!d) return;
+  if (d.myrate) { S.myRates[d.myrate] = num(parseFloat(el.value)); save(); update(); return; }
+  if (d.k === 'rateSource') { S.rateSource = el.value; save(); renderRates(); update(); return; }
+  if (!d.k && !d.l) return;
   let v = (el.type === 'number' || el.type === 'range') ? num(parseFloat(el.value)) : el.value;
   if (d.k) S[d.k] = v;
   else {
     const it = S[d.l][+d.i]; if (!it) return;
     it[d.f] = v;
-    if (d.l === 'tranches' && d.f === 'term') { it.rate = RATES[v]; const r = document.querySelector(`[data-l="tranches"][data-i="${d.i}"][data-f="rate"]`); if (r) r.value = it.rate; }
+    if (d.l === 'tranches' && d.f === 'term') { it.rate = rateFor(v); const r = document.querySelector(`[data-l="tranches"][data-i="${d.i}"][data-f="rate"]`); if (r) r.value = it.rate; }
     if (d.l === 'tranches' && d.f === 'years') { const y = document.querySelector(`[data-yrs="${d.i}"]`); if (y) y.textContent = v; }
     if (d.l === 'costs' && d.f === 'freq') { const u = document.querySelector(`[data-unit="${d.i}"]`); if (u) { u.textContent = v === 'pct' ? '%' : '$'; u.className = v === 'pct' ? 'r' : ''; } }
     if (d.l === 'costs' && d.f === 'name') { /* chips refresh on blur */ }
@@ -587,6 +683,9 @@ document.addEventListener('click', e => {
   if (a === 'tab') { showTab(b.dataset.t, true); return; }
   if (a === 'mode') { setMode(b.dataset.v, true); return; }
   if (a === 'mmode') { setMortMode(b.dataset.v); save(); resetCharts(); update(); window.scrollTo(0, 0); return; }
+  if (a === 'applyRates') { S.tranches.forEach(t => { t.rate = Math.round(rateFor(t.term)*100)/100; }); renderTranches(); save(); update(); toast(`Splits now use ${srcName()}'s rates`); return; }
+  if (a === 'useRate') { const t = S.tranches[i]; t.rate = Math.round(rateFor(t.term)*100)/100; const r = document.querySelector(`[data-l="tranches"][data-i="${i}"][data-f="rate"]`); if (r) r.value = t.rate; save(); update(); return; }
+  if (a === 'refreshRates') { loadLiveRates(true); return; }
   if (a === 'btype') { S.bType = b.dataset.v; save(); update(); return; }
   if (a === 'toggleSum') { setSum(!$('sum').classList.contains('open')); return; }
   if (a === 'delCost') { const [gone] = S.costs.splice(i, 1); renderCosts(); save(); update();
@@ -600,14 +699,14 @@ document.addEventListener('click', e => {
   if (a === 'delTr') { const [gone] = S.tranches.splice(i, 1); renderTranches(); save(); update();
     toast(`Removed ${gone.name}`, () => { S.tranches.splice(i, 0, gone); renderTranches(); save(); update(); }); return; }
   if (a === 'addTr') { const left = Math.max(0, num(S.loanTotal) - S.tranches.reduce((s,t) => s + num(t.amount), 0));
-    S.tranches.push({ id:S.nextId++, name:'New split', amount:left, type:'PI', term:'1yr', rate:RATES['1yr'], years:25 }); renderTranches(); save(); update(); return; }
+    S.tranches.push({ id:S.nextId++, name:'New split', amount:left, type:'PI', term:'1yr', rate:rateFor('1yr'), years:25 }); renderTranches(); save(); update(); return; }
   if (a === 'copy') { const txt = summaryText();
     try { navigator.clipboard.writeText(txt).then(() => toast('Summary copied'), () => toast("Couldn't copy on this device")); } catch (err) { toast("Couldn't copy on this device"); } return; }
   if (a === 'reset') {
     if (!resetArmed) { resetArmed = true; b.textContent = 'Tap again to reset'; b.classList.add('warn');
       resetTimer = setTimeout(() => { resetArmed = false; b.textContent = 'Reset to sample'; b.classList.remove('warn'); }, 3000); return; }
     clearTimeout(resetTimer); resetArmed = false; b.textContent = 'Reset to sample'; b.classList.remove('warn');
-    S = clone(SAMPLE); save(); setMortMode(S.mortMode); fillTopInputs(); renderCosts(); renderTranches(); update(); toast('Back to the sample figures'); }
+    S = clone(SAMPLE); save(); setMortMode(S.mortMode); renderRates(); fillTopInputs(); renderCosts(); renderTranches(); update(); toast('Back to the sample figures'); }
 });
 const ROOT = document.documentElement, HOST_THEME = ROOT.getAttribute('data-theme');
 function setMode(m, user) {
@@ -638,7 +737,9 @@ window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('sum').classList.contains('open')) setSum(false); });
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { resetCharts(); drawCharts(); }, 200); });
 
-setMortMode(S.mortMode); fillTopInputs(); renderCosts(); renderTranches(); update();
+if (!S.myRates) S.myRates = clone(SAMPLE.myRates);
+setMortMode(S.mortMode); renderRates(); fillTopInputs(); renderCosts(); renderTranches(); update();
+loadLiveRates(false);
 let startTab = location.hash.slice(1);
 if (!TABS.includes(startTab)) { try { startTab = localStorage.getItem(KEY + '.tab'); } catch (e) {} }
 showTab(startTab || 'rent');
